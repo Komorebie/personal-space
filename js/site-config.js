@@ -16,6 +16,7 @@
         shortName: "期末复习",
         icon: "book",
         status: "active",
+        access: "owner",
         badge: "三科全套",
         description: "涵盖机器学习（200题+10章总结+10套模拟卷）、深度学习与AI（167题+12简答+52名词解释）与工程数学（历年真题卷+考纲押题+计算题视频教程+36客观题）。"
       },
@@ -25,6 +26,7 @@
         shortName: "主页概览",
         icon: "grid",
         status: "active",
+        access: "public",
         badge: "总览",
         description: "个人网站统一入口与模块总览，集中展示当前学习进度与后续规划模块。"
       },
@@ -34,6 +36,7 @@
         shortName: "学习笔记",
         icon: "file",
         status: "planned",
+        access: "public",
         badge: "规划中",
         description: "课程公式速查表、核心概念辨析、计算大题手算例题与 Markdown 知识库。"
       },
@@ -43,6 +46,7 @@
         shortName: "项目作品",
         icon: "layers",
         status: "planned",
+        access: "public",
         badge: "规划中",
         description: "个人课程设计、算法实验可视化 Demo 与工程项目展示墙。"
       },
@@ -52,6 +56,7 @@
         shortName: "关于我",
         icon: "user",
         status: "planned",
+        access: "public",
         badge: "规划中",
         description: "个人简介、技术栈、学习路线与联系方式。"
       }

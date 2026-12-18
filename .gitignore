@@ -9,3 +9,6 @@ user-data/
 __pycache__/
 *.pyc
 *.tmp
+
+# Local agent instructions (not needed on public GitHub Pages)
+GEMINI.md
