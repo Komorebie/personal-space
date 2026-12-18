@@ -80,17 +80,108 @@
   }
 
   let state = loadLocalState();
-  let syncMode = "browser"; // "disk" | "browser"
+  let syncMode = "browser"; // "cloud" | "disk" | "browser"
   let diskApiAvailable = false;
   let saveTimer = null;
+
+  let cloudToken = null;
+  let cloudTokenExpiresAt = 0;
+  let cloudApiAvailable = false;
+  let cloudBaseLastModified = 0;
+  let cloudSaveTimer = null;
+  let cloudSaving = false;
+  let cloudDirty = false;
+  let cloudForceReplacePending = false;
+  let lastCloudSyncAt = 0;
+
   const listeners = [];
 
   function notifyListeners() {
     listeners.forEach((fn) => {
       try {
-        fn({ syncMode, state });
+        fn({ syncMode, state, lastCloudSyncAt });
       } catch (e) {}
     });
+  }
+
+  function getCloudConfig() {
+    const cfg = global.SITE_CONFIG && global.SITE_CONFIG.cloudSync;
+    if (!cfg || !cfg.enabled || !cfg.supabaseUrl || !cfg.publishableKey) return null;
+    const base = String(cfg.supabaseUrl).replace(/\/+$/, "");
+    const fnName = cfg.syncFunction || "sync-progress";
+    return {
+      endpoint: base + "/functions/v1/" + fnName,
+      apikey: cfg.publishableKey
+    };
+  }
+
+  async function fetchWithTimeout(url, options, timeoutMs) {
+    if (typeof global.fetch !== "function") {
+      throw new Error("fetch unavailable");
+    }
+    if (typeof global.AbortController !== "function" || !timeoutMs) {
+      return global.fetch(url, options);
+    }
+    const controller = new global.AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      return await global.fetch(url, Object.assign({}, options, { signal: controller.signal }));
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function mergeStateData(localState, remoteState) {
+    const primary = remoteState.lastModified >= localState.lastModified ? remoteState : localState;
+    const secondary = primary === remoteState ? localState : remoteState;
+    const merged = normalizeState(JSON.parse(JSON.stringify(primary)));
+
+    Object.keys(secondary.attempts).forEach((qid) => {
+      const sAtt = secondary.attempts[qid];
+      const pAtt = merged.attempts[qid];
+      if (!pAtt || (sAtt.updatedAt || 0) > (pAtt.updatedAt || 0)) {
+        merged.attempts[qid] = sAtt;
+      }
+    });
+    Object.keys(secondary.essayProgress).forEach((eid) => {
+      const sEp = secondary.essayProgress[eid];
+      const pEp = merged.essayProgress[eid];
+      if (!pEp || (sEp.updatedAt || 0) > (pEp.updatedAt || 0)) {
+        merged.essayProgress[eid] = sEp;
+      }
+    });
+    Object.keys(secondary.mlNotesReviewed || {}).forEach((ch) => {
+      if (secondary.mlNotesReviewed[ch] && !merged.mlNotesReviewed[ch]) {
+        merged.mlNotesReviewed[ch] = true;
+      }
+    });
+    Object.keys(secondary.mlExamProgress || {}).forEach((examId) => {
+      const sEx = secondary.mlExamProgress[examId];
+      const pEx = merged.mlExamProgress[examId];
+      if (!pEx || (sEx.updatedAt || 0) > (pEx.updatedAt || 0)) {
+        merged.mlExamProgress[examId] = sEx;
+      }
+    });
+    Object.keys(secondary.dlGlossaryMastered || {}).forEach((tid) => {
+      if (secondary.dlGlossaryMastered[tid] && !merged.dlGlossaryMastered[tid]) {
+        merged.dlGlossaryMastered[tid] = true;
+      }
+    });
+    Object.keys(secondary.emExamProgress || {}).forEach((pid) => {
+      const sP = secondary.emExamProgress[pid];
+      const pP = merged.emExamProgress[pid];
+      if (!pP || (sP.updatedAt || 0) > (pP.updatedAt || 0)) {
+        merged.emExamProgress[pid] = sP;
+      }
+    });
+    Object.keys(secondary.emMastered || {}).forEach((mid) => {
+      if (secondary.emMastered[mid] && !merged.emMastered[mid]) {
+        merged.emMastered[mid] = true;
+      }
+    });
+
+    merged.lastModified = Math.max(localState.lastModified || 0, remoteState.lastModified || 0, Date.now());
+    return merged;
   }
 
   function saveLocalOnly() {
@@ -124,10 +215,271 @@
     }
   }
 
-  function saveState(immediate) {
+  function pushToCloud(immediate, forceReplace) {
+    const cfg = getCloudConfig();
+    if (!cfg || !cloudToken || !cloudApiAvailable) return;
+    if (cloudTokenExpiresAt && Date.now() >= cloudTokenExpiresAt) {
+      cloudToken = null;
+      cloudApiAvailable = false;
+      syncMode = diskApiAvailable ? "disk" : "browser";
+      notifyListeners();
+      return;
+    }
+
+    cloudDirty = true;
+    if (forceReplace) cloudForceReplacePending = true;
+
+    const doUpload = async () => {
+      if (!cloudToken || !cloudApiAvailable) return;
+      if (cloudSaving) {
+        if (!cloudSaveTimer) {
+          cloudSaveTimer = setTimeout(() => {
+            cloudSaveTimer = null;
+            if (cloudDirty) doUpload();
+          }, 500);
+        }
+        return;
+      }
+
+      const useForce = cloudForceReplacePending;
+      const snapshot = state;
+      const snapshotModified = snapshot.lastModified || Date.now();
+      const payloadStr = JSON.stringify({
+        action: "save",
+        state: snapshot,
+        baseLastModified: cloudBaseLastModified,
+        forceReplace: useForce
+      });
+
+      cloudSaving = true;
+      try {
+        const useKeepalive = !!immediate && payloadStr.length < 58000;
+        const resp = await fetchWithTimeout(
+          cfg.endpoint,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              apikey: cfg.apikey,
+              "x-owner-token": cloudToken
+            },
+            body: payloadStr,
+            keepalive: useKeepalive
+          },
+          12000
+        );
+
+        if (resp.status === 401) {
+          cloudToken = null;
+          cloudApiAvailable = false;
+          syncMode = diskApiAvailable ? "disk" : "browser";
+          notifyListeners();
+          return;
+        }
+
+        if (!resp.ok) return;
+        const json = await resp.json();
+        if (!json || !json.ok) return;
+
+        cloudBaseLastModified = Number(json.clientLastModified || snapshotModified);
+        lastCloudSyncAt = Date.now();
+        if (state.lastModified === snapshotModified) {
+          cloudDirty = false;
+          cloudForceReplacePending = false;
+        }
+
+        if (json.merged && json.data) {
+          state = normalizeState(json.data);
+          cloudBaseLastModified = Number(json.clientLastModified || state.lastModified || Date.now());
+          saveLocalOnly();
+          pushToDisk(true);
+          notifyListeners();
+        }
+      } catch (e) {
+        // Keep cloudDirty = true for retry on next edit or online reconnect
+      } finally {
+        cloudSaving = false;
+      }
+    };
+
+    if (cloudSaveTimer) {
+      clearTimeout(cloudSaveTimer);
+      cloudSaveTimer = null;
+    }
+
+    if (immediate) {
+      doUpload();
+    } else {
+      cloudSaveTimer = setTimeout(() => {
+        cloudSaveTimer = null;
+        doUpload();
+      }, 600);
+    }
+  }
+
+  function saveState(immediate, forceReplace) {
     state.lastModified = Date.now();
     saveLocalOnly();
     pushToDisk(!!immediate);
+    pushToCloud(!!immediate, !!forceReplace);
+  }
+
+  async function unlockCloud(passcode) {
+    const cfg = getCloudConfig();
+    if (!cfg || typeof global.fetch !== "function") {
+      return { ok: false, error: "disabled" };
+    }
+
+    try {
+      const resp = await fetchWithTimeout(
+        cfg.endpoint,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            apikey: cfg.apikey
+          },
+          body: JSON.stringify({ action: "unlock", passcode: String(passcode || "") })
+        },
+        8000
+      );
+
+      let json = null;
+      try {
+        json = await resp.json();
+      } catch (e) {}
+
+      if (resp.status === 401) {
+        return { ok: false, error: "wrong_passcode" };
+      }
+      if (resp.status === 429) {
+        return {
+          ok: false,
+          error: "rate_limited",
+          retryAfterSec: json && json.retryAfterSec ? json.retryAfterSec : 300
+        };
+      }
+      if (!resp.ok || !json || !json.ok || !json.token) {
+        return { ok: false, error: "network" };
+      }
+
+      cloudToken = json.token;
+      cloudTokenExpiresAt = Number(json.expiresAt || 0);
+      cloudApiAvailable = true;
+      syncMode = "cloud";
+      lastCloudSyncAt = Date.now();
+
+      const remote = json.exists && json.data ? normalizeState(json.data) : null;
+      const remoteModified = Number(json.clientLastModified || (remote ? remote.lastModified : 0) || 0);
+      cloudBaseLastModified = remoteModified;
+
+      const localHas = hasAnyData(state);
+      const remoteHas = hasAnyData(remote);
+      let changed = false;
+
+      if (remoteHas && !localHas) {
+        state = remote;
+        saveLocalOnly();
+        pushToDisk(true);
+        changed = true;
+      } else if (localHas && !remoteHas) {
+        state.lastModified = Math.max(state.lastModified || 0, remoteModified + 1, Date.now());
+        saveLocalOnly();
+        pushToCloud(true, true);
+      } else if (remoteHas && localHas) {
+        if (remoteModified !== state.lastModified || JSON.stringify(remote) !== JSON.stringify(state)) {
+          state = mergeStateData(state, remote);
+          saveLocalOnly();
+          pushToDisk(true);
+          pushToCloud(true, false);
+          changed = true;
+        }
+      }
+
+      notifyListeners();
+      return { ok: true, verifiedBy: "cloud", changed };
+    } catch (e) {
+      return { ok: false, error: "network" };
+    }
+  }
+
+  async function pullFromCloud() {
+    const cfg = getCloudConfig();
+    if (!cfg || !cloudToken || !cloudApiAvailable || cloudSaving) return false;
+    if (cloudTokenExpiresAt && Date.now() >= cloudTokenExpiresAt) {
+      cloudToken = null;
+      cloudApiAvailable = false;
+      syncMode = diskApiAvailable ? "disk" : "browser";
+      notifyListeners();
+      return false;
+    }
+
+    if (cloudDirty) {
+      pushToCloud(true, cloudForceReplacePending);
+      return false;
+    }
+
+    try {
+      const resp = await fetchWithTimeout(
+        cfg.endpoint,
+        {
+          method: "GET",
+          headers: {
+            apikey: cfg.apikey,
+            "x-owner-token": cloudToken
+          },
+          cache: "no-store"
+        },
+        8000
+      );
+
+      if (resp.status === 401) {
+        cloudToken = null;
+        cloudApiAvailable = false;
+        syncMode = diskApiAvailable ? "disk" : "browser";
+        notifyListeners();
+        return false;
+      }
+      if (!resp.ok) return false;
+
+      const json = await resp.json();
+      if (!json || !json.ok || !json.exists || !json.data) return false;
+
+      const remoteModified = Number(json.clientLastModified || json.data.lastModified || 0);
+      if (remoteModified <= cloudBaseLastModified) return false;
+
+      const remote = normalizeState(json.data);
+      if ((state.lastModified || 0) <= cloudBaseLastModified) {
+        // 本设备自上次同步后未改动，直接采用云端最新快照（含跨设备重置/取消收藏）
+        state = remote;
+      } else {
+        state = mergeStateData(state, remote);
+        pushToCloud(true, false);
+      }
+
+      cloudBaseLastModified = Math.max(remoteModified, state.lastModified || 0);
+      lastCloudSyncAt = Date.now();
+      saveLocalOnly();
+      pushToDisk(true);
+      notifyListeners();
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function lockCloud() {
+    if (cloudSaveTimer) {
+      clearTimeout(cloudSaveTimer);
+      cloudSaveTimer = null;
+    }
+    cloudToken = null;
+    cloudTokenExpiresAt = 0;
+    cloudApiAvailable = false;
+    cloudDirty = false;
+    cloudForceReplacePending = false;
+    syncMode = diskApiAvailable ? "disk" : "browser";
+    notifyListeners();
   }
 
   /**
@@ -139,7 +491,7 @@
       !global.location ||
       (global.location.protocol !== "http:" && global.location.protocol !== "https:")
     ) {
-      syncMode = "browser";
+      if (!cloudApiAvailable) syncMode = "browser";
       notifyListeners();
       return false;
     }
@@ -151,7 +503,7 @@
       if (!json || !json.ok) throw new Error("Invalid API response");
 
       diskApiAvailable = true;
-      syncMode = "disk";
+      if (!cloudApiAvailable) syncMode = "disk";
 
       const remote = json.exists && json.data ? normalizeState(json.data) : null;
       const localHas = hasAnyData(state);
@@ -163,6 +515,7 @@
         // 新浏览器 / 新端口 / 清过缓存：直接从磁盘文件无损恢复
         state = remote;
         saveLocalOnly();
+        if (cloudApiAvailable) pushToCloud(true, false);
         changed = true;
       } else if (localHas && !remoteHas) {
         // 首次接入本地文件同步：把现有浏览器进度立刻落盘到 user-data/progress.json
@@ -170,58 +523,10 @@
         saveLocalOnly();
         pushToDisk(true);
       } else if (remoteHas && localHas) {
-        // 两端都有记录：以更新时间戳较新的一方为主，并保留另一端较新的单题记录
-        const primary = remote.lastModified >= state.lastModified ? remote : state;
-        const secondary = primary === remote ? state : remote;
-        const merged = normalizeState(JSON.parse(JSON.stringify(primary)));
-
-        Object.keys(secondary.attempts).forEach((qid) => {
-          const sAtt = secondary.attempts[qid];
-          const pAtt = merged.attempts[qid];
-          if (!pAtt || (sAtt.updatedAt || 0) > (pAtt.updatedAt || 0)) {
-            merged.attempts[qid] = sAtt;
-          }
-        });
-        Object.keys(secondary.essayProgress).forEach((eid) => {
-          const sEp = secondary.essayProgress[eid];
-          const pEp = merged.essayProgress[eid];
-          if (!pEp || (sEp.updatedAt || 0) > (pEp.updatedAt || 0)) {
-            merged.essayProgress[eid] = sEp;
-          }
-        });
-        Object.keys(secondary.mlNotesReviewed || {}).forEach((ch) => {
-          if (secondary.mlNotesReviewed[ch] && !merged.mlNotesReviewed[ch]) {
-            merged.mlNotesReviewed[ch] = true;
-          }
-        });
-        Object.keys(secondary.mlExamProgress || {}).forEach((examId) => {
-          const sEx = secondary.mlExamProgress[examId];
-          const pEx = merged.mlExamProgress[examId];
-          if (!pEx || (sEx.updatedAt || 0) > (pEx.updatedAt || 0)) {
-            merged.mlExamProgress[examId] = sEx;
-          }
-        });
-        Object.keys(secondary.dlGlossaryMastered || {}).forEach((tid) => {
-          if (secondary.dlGlossaryMastered[tid] && !merged.dlGlossaryMastered[tid]) {
-            merged.dlGlossaryMastered[tid] = true;
-          }
-        });
-        Object.keys(secondary.emExamProgress || {}).forEach((pid) => {
-          const sP = secondary.emExamProgress[pid];
-          const pP = merged.emExamProgress[pid];
-          if (!pP || (sP.updatedAt || 0) > (pP.updatedAt || 0)) {
-            merged.emExamProgress[pid] = sP;
-          }
-        });
-        Object.keys(secondary.emMastered || {}).forEach((mid) => {
-          if (secondary.emMastered[mid] && !merged.emMastered[mid]) {
-            merged.emMastered[mid] = true;
-          }
-        });
-
-        state = merged;
+        state = mergeStateData(state, remote);
         saveLocalOnly();
         pushToDisk(true);
+        if (cloudApiAvailable) pushToCloud(true, false);
         changed = true;
       }
 
@@ -229,10 +534,27 @@
       return changed;
     } catch (e) {
       diskApiAvailable = false;
-      syncMode = "browser";
+      if (!cloudApiAvailable) syncMode = "browser";
       notifyListeners();
       return false;
     }
+  }
+
+  if (typeof global.addEventListener === "function") {
+    global.addEventListener("online", () => {
+      if (cloudToken && cloudApiAvailable) {
+        if (cloudDirty) {
+          pushToCloud(true, cloudForceReplacePending);
+        } else {
+          pullFromCloud();
+        }
+      }
+    });
+    global.addEventListener("pagehide", () => {
+      if (cloudDirty && cloudToken && cloudApiAvailable) {
+        pushToCloud(true, cloudForceReplacePending);
+      }
+    });
   }
 
   const QuizStorage = {
@@ -249,6 +571,13 @@
     },
 
     initRemoteSync,
+    unlockCloud,
+    pullFromCloud,
+    lockCloud,
+
+    isCloudConnected() {
+      return !!(cloudToken && cloudApiAvailable);
+    },
 
     getSetting(key) {
       return state.settings[key];
@@ -347,7 +676,7 @@
 
     resetEssayProgress() {
       state.essayProgress = {};
-      saveState(true);
+      saveState(true, true);
     },
 
     isMlNoteReviewed(chapterNum) {
@@ -387,7 +716,7 @@
     resetMlExamProgress(examId) {
       if (state.mlExamProgress && state.mlExamProgress[examId]) {
         delete state.mlExamProgress[examId];
-        saveState(true);
+        saveState(true, true);
       }
     },
 
@@ -442,7 +771,7 @@
     resetEmExamProgress(paperId) {
       if (state.emExamProgress && state.emExamProgress[paperId]) {
         delete state.emExamProgress[paperId];
-        saveState(true);
+        saveState(true, true);
       }
     },
 
@@ -453,7 +782,7 @@
         const dropSet = new Set(qids);
         state.wrongBook = state.wrongBook.filter((id) => !dropSet.has(id));
       }
-      saveState(true);
+      saveState(true, true);
     },
 
     resetProgress(course, allQuestions) {
@@ -471,7 +800,7 @@
         state.examHistory = state.examHistory.filter((h) => h.course !== course);
         state.lastSeqIndex[course] = 0;
       }
-      saveState(true);
+      saveState(true, true);
     },
 
     exportBackupJson() {
@@ -482,7 +811,7 @@
       const parsed = JSON.parse(rawText);
       const next = normalizeState(parsed);
       state = next;
-      saveState(true);
+      saveState(true, true);
       notifyListeners();
       return state;
     }

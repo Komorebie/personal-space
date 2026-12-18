@@ -59,6 +59,22 @@
         });
       }
 
+      document.addEventListener("visibilitychange", () => {
+        if (
+          document.visibilityState === "visible" &&
+          this.isOwner() &&
+          !this.isLocked &&
+          global.QuizStorage &&
+          typeof global.QuizStorage.pullFromCloud === "function"
+        ) {
+          global.QuizStorage.pullFromCloud().then((changed) => {
+            if (changed && !this.inQuizSession && !this.isLocked) {
+              this.renderCurrentView();
+            }
+          });
+        }
+      });
+
       window.addEventListener("hashchange", () => {
         if (this.isLocked) return;
         const target = (window.location.hash || "").replace(/^#\/?/, "");
@@ -276,6 +292,9 @@
       if (header) header.classList.remove("is-visible");
 
       this.userRole = null;
+      if (global.QuizStorage && typeof global.QuizStorage.lockCloud === "function") {
+        global.QuizStorage.lockCloud();
+      }
       this.currentModule = "home";
       this.renderShell();
       this.renderCurrentView();
@@ -359,13 +378,13 @@
         });
       };
 
-      const enterAsOwner = () => {
+      const enterAsOwner = (toastMsg) => {
         this.userRole = "owner";
         const landing = targetModule || this._pendingHashModule || Config.defaultModule || "exam";
         closeOverlay(() => {
           this.renderShell();
           this.navigate(landing, true);
-          UI.showToast("本人身份验证通过，已解锁全部模块");
+          UI.showToast(toastMsg || "本人身份验证通过，已解锁全部模块");
         });
       };
 
@@ -445,9 +464,20 @@
         const input = cardBox.querySelector("#lock-pin-input");
         const boxes = Array.from(cardBox.querySelectorAll(".lock-pin-box"));
         const errEl = cardBox.querySelector("#lock-error-msg");
+        const submitBtn = cardBox.querySelector(".lock-submit-btn");
         const backBtn = cardBox.querySelector("#btn-lock-back");
         let isError = false;
+        let isVerifying = false;
         let clearTimer = null;
+
+        const setVerifying = (busy) => {
+          isVerifying = busy;
+          if (submitBtn) {
+            submitBtn.disabled = busy;
+            submitBtn.textContent = busy ? "验证中..." : "解锁";
+          }
+          input.readOnly = busy;
+        };
 
         const syncBoxes = () => {
           const val = input.value;
@@ -474,15 +504,43 @@
           }, 380);
         };
 
-        const attemptUnlock = () => {
+        const attemptUnlock = async () => {
+          if (isVerifying) return;
           const code = input.value.replace(/\D/g, "");
           if (code.length < 6) {
             triggerError("请输入完整的 6 位密码");
             return;
           }
+
+          if (global.QuizStorage && typeof global.QuizStorage.unlockCloud === "function") {
+            setVerifying(true);
+            errEl.textContent = "";
+            try {
+              const res = await global.QuizStorage.unlockCloud(code);
+              if (!this.isLocked || currentStep !== "passcode") return;
+              if (res && res.ok) {
+                setVerifying(false);
+                enterAsOwner("已解锁 · 云端进度已同步");
+                return;
+              }
+              if (res && res.error === "wrong_passcode") {
+                setVerifying(false);
+                triggerError("密码错误，请重新输入");
+                return;
+              }
+              if (res && res.error === "rate_limited") {
+                setVerifying(false);
+                triggerError("尝试次数过多，请稍后再试");
+                return;
+              }
+            } catch (e) {}
+            setVerifying(false);
+          }
+
+          // 云端不可达时降级本地校验，确保离线仍可使用
           if (computePasscodeHash(code) === PASSCODE_HASH) {
             errEl.textContent = "";
-            enterAsOwner();
+            enterAsOwner("已离线解锁（当前仅本地保存）");
           } else {
             triggerError("密码错误，请重新输入");
           }

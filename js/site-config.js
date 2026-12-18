@@ -9,6 +9,12 @@
     owner: "东华大学 · 期末备考与个人主页",
     semester: "2026 秋季学期",
     defaultModule: "exam",
+    cloudSync: {
+      enabled: true,
+      supabaseUrl: "https://qhnvaatettrsokfeqxha.supabase.co",
+      publishableKey: "sb_publishable_BKhAwCuqNF0ZoSSvolrAmQ_J6fQdDQE",
+      syncFunction: "sync-progress"
+    },
     modules: [
       {
         id: "exam",
