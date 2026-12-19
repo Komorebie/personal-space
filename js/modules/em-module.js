@@ -56,7 +56,7 @@
                 title="在新标签页打开 ${UI.escapeHtml(v.platform)} 讲解视频"
               >
                 <span class="em-video-plat">${isBili ? "B站" : "YouTube"}</span>
-                <span class="em-video-title">${UI.escapeHtml(v.title)}</span>
+                <span class="em-video-title">${UI.formatMathText(v.title, { plainVars: true })}</span>
                 <span class="em-video-ext">↗</span>
               </a>
             `;
@@ -238,7 +238,7 @@
                       <div class="ml-q-head">
                         <div class="ml-q-stem">
                           <span class="ml-q-num tabular-nums" style="color:var(--purple)">${idx + 1}.</span>
-                          <span>${UI.formatRichText(q.stem)}</span>
+                          <span>${UI.formatMathText(q.stem)}</span>
                         </div>
                         ${
                           !isKey && !prog.submitted
@@ -261,7 +261,7 @@
                             return `
                               <button class="${cls}" data-em-pick-choice="${idx}" data-opt="${k}" ${isKey ? "disabled" : ""}>
                                 <span class="ml-opt-key">${k}</span>
-                                <span class="ml-opt-text">${UI.formatRichText(q.options[k])}</span>
+                                <span class="ml-opt-text">${UI.formatMathText(q.options[k])}</span>
                               </button>
                             `;
                           })
@@ -274,7 +274,7 @@
                                  <strong>正确答案：${q.answer}</strong>
                                  ${picked ? (ok ? `<span class="ml-tag-ok">答对 +${q.score || 3} 分</span>` : `<span class="ml-tag-err">你选了 ${picked}（0 分）</span>`) : ""}
                                </div>
-                               <p>${UI.formatRichText(q.explanation)}</p>
+                               <p>${UI.formatMathText(q.explanation)}</p>
                              </div>`
                           : ""
                       }
@@ -308,7 +308,7 @@
                       <div class="ml-q-head">
                         <div class="ml-q-stem" style="white-space:pre-line;">
                           <span class="ml-q-num tabular-nums" style="color:var(--purple)">${idx + 1}.</span>
-                          <span>${UI.formatRichText(q.stem)}</span>
+                          <span>${UI.formatMathText(q.stem)}</span>
                         </div>
                         ${
                           !isKey && !prog.submitted
@@ -335,7 +335,7 @@
                         revealed
                           ? `<div class="ml-explain-box ${effOk === true ? "ok" : effOk === false ? "err" : ""}">
                                <div class="ml-explain-line">
-                                 <span><strong>参考答案：</strong>${UI.formatRichText(q.displayAnswer)}</span>
+                                 <span><strong>参考答案：</strong>${UI.formatMathText(q.displayAnswer)}</span>
                                  ${
                                    !isKey
                                      ? `<div class="ml-self-grade-btns">
@@ -345,7 +345,7 @@
                                      : ""
                                  }
                                </div>
-                               <p>${UI.formatRichText(q.explanation)}</p>
+                               <p>${UI.formatMathText(q.explanation)}</p>
                              </div>`
                           : ""
                       }
@@ -378,14 +378,14 @@
                   <div class="ml-calc-head">
                     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                       <span class="badge badge-multiple">${UI.escapeHtml(cq.pillar)}</span>
-                      <h4 class="ml-big-q-title">${qIdx + 1}. ${UI.escapeHtml(cq.title)}（${cq.score} 分）</h4>
+                      <h4 class="ml-big-q-title">${qIdx + 1}. ${UI.formatMathText(cq.title, { plainVars: true })}（${cq.score} 分）</h4>
                     </div>
                     <span class="badge ${curScore >= cq.score * 0.8 ? "badge-dl" : "badge-neutral"} tabular-nums">
                       自评 ${curScore} / ${cq.score} 分
                     </span>
                   </div>
 
-                  <div class="ml-example-problem">${UI.formatRichText(cq.prompt)}</div>
+                  <div class="ml-example-problem">${UI.formatMathText(cq.prompt)}</div>
 
                   ${renderVideoChipsHtml(cq.videos)}
 
@@ -411,7 +411,7 @@
                     revealed
                       ? `<div class="ml-big-ans-panel">
                            <div class="explanation-heading">完整手算推导与标准答案</div>
-                           <pre class="ml-solution-pre">${UI.escapeHtml(cq.fullSolution)}</pre>
+                           <pre class="ml-solution-pre">${UI.formatMathText(cq.fullSolution, { preservePre: true })}</pre>
 
                            <div class="em-calc-score-bar">
                              <span class="em-calc-score-label">本题自评给分：</span>
@@ -656,17 +656,17 @@
                     </button>
                   </div>
 
-                  <h3 class="em-topic-title">${UI.escapeHtml(t.title)}</h3>
+                  <h3 class="em-topic-title">${UI.formatMathText(t.title, { plainVars: true })}</h3>
                   <div class="em-topic-ref">对应考纲：${UI.escapeHtml(t.syllabusRef)}</div>
 
-                  <pre class="em-formula-pre">${UI.escapeHtml(t.mustFormula)}</pre>
+                  <pre class="em-formula-pre">${UI.formatMathText(t.mustFormula, { preservePre: true })}</pre>
 
                   <ol class="em-steps-list">
-                    ${t.steps.map((st) => `<li>${UI.formatRichText(st)}</li>`).join("")}
+                    ${t.steps.map((st) => `<li>${UI.formatMathText(st)}</li>`).join("")}
                   </ol>
 
                   <div class="em-pitfall-box">
-                    <strong>避坑提醒：</strong>${UI.formatRichText(t.pitfall)}
+                    <strong>避坑提醒：</strong>${UI.formatMathText(t.pitfall)}
                   </div>
 
                   ${renderVideoChipsHtml(t.videos)}
@@ -756,7 +756,7 @@
                         </button>
                       </div>
                       <ul class="ml-master-list">
-                        ${it.points.map((pt) => `<li>${UI.formatRichText(pt)}</li>`).join("")}
+                        ${it.points.map((pt) => `<li>${UI.formatMathText(pt)}</li>`).join("")}
                       </ul>
                     </div>
                   `;

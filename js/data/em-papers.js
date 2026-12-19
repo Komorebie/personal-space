@@ -125,7 +125,7 @@
           pillar: "矩阵论",
           title: "实二次型正交变换化标准形（含重特征值求参）",
           prompt:
-            "设实二次型 f(x_1, x_2, x_3) = x_1² + a x_2² + x_3² - 4 x_1 x_2 - 8 x_1 x_3 - 4 x_2 x_3，已知其矩阵 A 有二重特征值 5。\n求 a 的值；并求正交变换 x = Py，化 f 为标准形，写出正交矩阵 P 和新的二次型。",
+            "设实二次型 f(x_1, x_2, x_3) = x_1² + ax_2² + x_3² - 4x_1x_2 - 8x_1x_3 - 4x_2x_3，已知其矩阵 A 有二重特征值 5。\n求 a 的值；并求正交变换 x = Py，化 f 为标准形，写出正交矩阵 P 和新的二次型。",
           videos: [
             { platform: "Bilibili", title: "正交变换化二次型 & 施密特正交化精讲", url: "https://www.bilibili.com/video/BV1Gq4y1t7uy/" },
             { platform: "Bilibili", title: "重特征值正交化例题专项", url: "https://www.bilibili.com/video/BV1U5411h7EL/" }
@@ -162,7 +162,7 @@
             "                         [    0,  -4/(3√2), 1/3],\n" +
             "                         [-1/√2,   1/(3√2), 2/3]]\n" +
             "  在正交变换 x = Py 下，新的标准形为：\n" +
-            "  f = 5 y_1² + 5 y_2² - 4 y_3²。"
+            "  f = 5y_1² + 5y_2² - 4y_3²。"
         },
         {
           score: 12,

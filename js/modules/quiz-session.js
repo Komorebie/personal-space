@@ -435,7 +435,7 @@
             ${disabledAttr}
           >
             <span class="option-key">${opt.key}</span>
-            <span class="option-text">${UI.formatRichText(opt.text)}</span>
+            <span class="option-text">${q.course === "em" ? UI.formatMathText(opt.text) : UI.formatRichText(opt.text)}</span>
             ${tagHtml}
           </button>
         `;
@@ -485,10 +485,10 @@
           </div>
           <div class="explanation-body">
             <div class="explanation-heading">题目解析</div>
-            <p class="explanation-text">${UI.formatRichText(q.explanation)}</p>
+            <p class="explanation-text">${q.course === "em" ? UI.formatMathText(q.explanation) : UI.formatRichText(q.explanation)}</p>
             ${
               cleanedTip
-                ? `<div class="mistake-tip-box"><strong>考前秒杀口诀：</strong>${UI.formatRichText(cleanedTip)}</div>`
+                ? `<div class="mistake-tip-box"><strong>考前秒杀口诀：</strong>${q.course === "em" ? UI.formatMathText(cleanedTip) : UI.formatRichText(cleanedTip)}</div>`
                 : ""
             }
             <div class="explanation-footer">
@@ -626,7 +626,7 @@
               </button>
             </div>
 
-            <h2 class="q-stem">${UI.formatRichText(q.stem)}</h2>
+            <h2 class="q-stem">${q.course === "em" ? UI.formatMathText(q.stem) : UI.formatRichText(q.stem)}</h2>
             ${renderQuestionDiagram(q.diagramType)}
 
             ${

@@ -43,6 +43,217 @@
     return safe;
   }
 
+  function formatMathText(str, options) {
+    const opts = options || {};
+    const preservePre = !!opts.preservePre;
+    const plainVars = !!opts.plainVars;
+    let s = escapeHtml(str);
+
+    const tokens = [];
+    const stash = (html) => {
+      const idx = tokens.length;
+      tokens.push(html);
+      return `\u0000M${idx}\u0000`;
+    };
+
+    const UPRIGHT_BASES = /^(?:SS|MS|df|max|min|sin|cos|tan|ln|log|exp|tr|det|rank|arctan|arcsin|arccos|R|\d+|∑|∏|∫|\]|\))$/;
+
+    const formatScriptInner = (raw) => {
+      let inner = String(raw || "");
+      // Handle nested simple subscript inside a script, e.g. e^{-(x_i - α)}
+      inner = inner.replace(
+        /([A-Za-zα-ωΑ-Ω])_([0-9]+|[A-Za-z])/g,
+        (_, b, sub) => `${/[A-Za-z]/.test(b) ? `<i>${b}</i>` : b}<sub class="math-sub-nested">${/[a-z]/.test(sub) ? `<i>${sub}</i>` : sub}</sub>`
+      );
+      // Use true mathematical minus sign
+      inner = inner.replace(/-/g, "−");
+      // Italicize standalone lowercase math letters inside scripts, keeping T/F/A/B/C/L/max/min/∞/digits upright
+      inner = inner.replace(
+        /(<[^>]+>)|(?<![A-Za-z])(max|min|df|SS|MS|sin|cos|ln|exp)|(?<![A-Za-z])([a-df-z])(?![A-Za-z])/g,
+        (m, tag, kw, ch) => {
+          if (tag) return tag;
+          if (kw) return kw;
+          return `<i>${ch}</i>`;
+        }
+      );
+      return inner;
+    };
+
+    const renderBase = (base) => {
+      if (!base) return "";
+      // Norm base like ‖A‖, ‖G‖, ‖x‖
+      const normM = base.match(/^‖([A-Za-z])‖$/);
+      if (normM) {
+        return `‖<var class="math-var">${normM[1]}</var>‖`;
+      }
+      if (UPRIGHT_BASES.test(base)) {
+        return `<span class="math-var is-upright">${base}</span>`;
+      }
+      return `<var class="math-var">${base}</var>`;
+    };
+
+    const normalizeUniSup = (ch) => (ch === "²" ? "2" : ch === "³" ? "3" : ch);
+
+    const formatParenSup = (base, inner) => {
+      const trimmed = String(inner || "").trim();
+      const keepParens =
+        /^(?:f|g|x)$/.test(base) &&
+        /^(?:0|k|k\s*\+\s*1|n\s*\+\s*1|p|p\s*-\s*1)$/.test(trimmed);
+      return keepParens ? `(${formatScriptInner(trimmed)})` : formatScriptInner(trimmed);
+    };
+
+    // 1. Big operators / evaluation bracket with both lower and upper limits: ∑_{i=3}^{10}, ∫_0^1, ]_0^1
+    s = s.replace(
+      /(∑|∏|∫|\])_(?:\{([^}]+)\}|([A-Za-z0-9α-ω∞]+))\^(?:\{([^}]+)\}|([A-Za-z0-9α-ω∞]+))/g,
+      (_, op, subB, subS, supB, supS) => {
+        const subHtml = formatScriptInner(subB != null ? subB : subS);
+        const supHtml = formatScriptInner(supB != null ? supB : supS);
+        const opCls = op === "]" ? "math-delim" : "math-op";
+        return stash(
+          `<span class="math-expr math-op-wrap"><span class="${opCls}">${op}</span><span class="math-subsup"><sup class="math-sup">${supHtml}</sup><sub class="math-sub">${subHtml}</sub></span></span>`
+        );
+      }
+    );
+
+    // 2. Superscript FIRST then subscript: V^T_{n×n}, χ²_{0.05}, χ²_α
+    s = s.replace(
+      /(?<!_)([A-Za-zα-ωΑ-Ω])(?:\^([T23])|([²³]))_(?:\{([^}]+)\}|([A-Za-z0-9α-ω]+))/g,
+      (_, base, supCaret, supUni, subB, subS) => {
+        const supTxt = supCaret || normalizeUniSup(supUni);
+        const subHtml = formatScriptInner(subB != null ? subB : subS);
+        const supHtml = formatScriptInner(supTxt);
+        return stash(
+          `<span class="math-expr">${renderBase(base)}<span class="math-subsup"><sup class="math-sup">${supHtml}</sup><sub class="math-sub">${subHtml}</sub></span></span>`
+        );
+      }
+    );
+
+    // 3. Base + Subscript + Superscript: x_1², ax_2², x_1^(k+1), u_1^T, s_1*², a_ij², x_k³, σ_0²
+    s = s.replace(
+      /(?<!_)(‖[A-Za-z]‖|SS|MS|df|[A-Za-z\u00c0-\u024fα-ωΑ-ΩΣΦ][\u0300-\u036f]?)_(?:\{([^}]+)\}|\(([0-9a-zA-Z]+)\)|([0-9]+|max|因子|[A-Za-z]{1,2}|[α-ω∞]))(?:\*([²³])|([²³])|\^\{([^}]+)\}|\^\(([^)]+)\)|\^([A-Za-z0-9+\-]+))/g,
+      (_, base, subB, subP, subS, starUni, uniSup, supB, supP, supS) => {
+        const subRaw = subB != null ? subB : subP != null ? `(${subP})` : subS;
+        const subHtml = formatScriptInner(subRaw);
+        let supHtml = "";
+        if (starUni) supHtml = `*${normalizeUniSup(starUni)}`;
+        else if (uniSup) supHtml = normalizeUniSup(uniSup);
+        else if (supB != null) supHtml = formatScriptInner(supB);
+        else if (supP != null) supHtml = formatParenSup(base, supP);
+        else supHtml = formatScriptInner(supS);
+        return stash(
+          `<span class="math-expr">${renderBase(base)}<span class="math-subsup"><sup class="math-sup">${supHtml}</sup><sub class="math-sub">${subHtml}</sub></span></span>`
+        );
+      }
+    );
+
+    // 4. Pure Subscript: x_1, X_10, λ_1, ŷ_0, ‖A‖_∞, t_{0.025}, F_A', S_1'', ξ_(1), X_(n), ∑_i, max_i, MS_因子
+    s = s.replace(
+      /(?<!_)(‖[A-Za-z]‖|SS|MS|df|max|min|∑|∏|∫|[A-Za-z\u00c0-\u024fα-ωΑ-ΩΣΦ][\u0300-\u036f]?)_(?:\{([^}]+)\}|\(([0-9a-zA-Z]+)\)|([0-9]+|max|因子|[A-Za-z]{1,2}|[α-ω∞]))((?:&#39;){1,2})?/g,
+      (_, base, subB, subP, subS, primes) => {
+        const subRaw = subB != null ? subB : subP != null ? `(${subP})` : subS;
+        const subHtml = formatScriptInner(subRaw);
+        const primeHtml = primes ? `<sup class="math-sup math-prime">${primes.replace(/&#39;/g, "′")}</sup>` : "";
+        if (primeHtml) {
+          return stash(
+            `<span class="math-expr">${renderBase(base)}<span class="math-subsup">${primeHtml}<sub class="math-sub">${subHtml}</sub></span></span>`
+          );
+        }
+        return stash(
+          `<span class="math-expr">${renderBase(base)}<sub class="math-sub">${subHtml}</sub></span>`
+        );
+      }
+    );
+
+    // 5. Superscript with -(...) shorthand like e^-(x-α)
+    s = s.replace(
+      /(?<![A-Za-z_])([A-Za-z0-9α-ωΑ-Ω\)\]])\^-\(([^)]+)\)/g,
+      (_, base, inner) => {
+        const baseHtml = base === ")" || base === "]" ? base : renderBase(base);
+        return stash(
+          `<span class="math-expr">${baseHtml}<sup class="math-sup">−(${formatScriptInner(inner)})</sup></span>`
+        );
+      }
+    );
+
+    // 6. Pure Superscript: e^{-(x-α)}, B^(-1), |B|^(-1), 10^(-4), 2^(k+1), x^(k+1), f^(n+1), A^T, LDL^T, R^n, 3^4, 10^-3
+    s = s.replace(
+      /(\d+|[A-Za-z\u00c0-\u024fα-ωΑ-Ω][\u0300-\u036f]?|\)|\]|\|)\^(?:\{([^}]+)\}|\(([^)]+)\)|(-?[0-9]+|[A-Za-z]))/g,
+      (_, base, supB, supP, supS) => {
+        const baseHtml = base === ")" || base === "]" || base === "|" ? base : renderBase(base);
+        let supHtml = "";
+        if (supB != null) supHtml = formatScriptInner(supB);
+        else if (supP != null) supHtml = formatParenSup(base, supP);
+        else supHtml = formatScriptInner(supS);
+        return stash(`<span class="math-expr">${baseHtml}<sup class="math-sup">${supHtml}</sup></span>`);
+      }
+    );
+
+    // 7. Standalone Unicode superscripts ² / ³ on variables/delimiters/numbers: x², x³, σ², χ², |A|², 3³, R³
+    s = s.replace(
+      /((?<![A-Za-z_])[A-Za-zα-ωΑ-Ω][\u0300-\u036f]?|\d+|\)|\||\]|\u0000M\d+\u0000)([²³])/g,
+      (_, base, uni) => {
+        const supTxt = normalizeUniSup(uni);
+        const baseHtml =
+          base.startsWith("\u0000") || base === ")" || base === "|" || base === "]"
+            ? base
+            : renderBase(base);
+        return stash(`<span class="math-expr">${baseHtml}<sup class="math-sup">${supTxt}</sup></span>`);
+      }
+    );
+
+    // 8. Exam-paper italic math variables in prose (skipped in <pre> alignment blocks and plain titles)
+    if (!preservePre && !plainVars) {
+      // Two-letter matrix/variable products like Py, Ax, Cy, Bx, Ay, Px, dx, dt (excluding normal words)
+      s = s.replace(
+        /(?<![A-Za-z0-9_\u0000])(Py|Ax|Cy|Bx|Px|Ay|dx|dt|dy)(?![A-Za-z0-9_])/g,
+        (m, pair) => {
+          if (pair === "dx" || pair === "dt" || pair === "dy") {
+            return stash(
+              `<span class="math-expr"><span class="math-var is-upright">d</span><var class="math-var">${pair[1]}</var></span>`
+            );
+          }
+          return stash(
+            `<span class="math-expr"><var class="math-var">${pair[0]}</var><var class="math-var">${pair[1]}</var></span>`
+          );
+        }
+      );
+
+      // Single-letter math variables (skip option references like 选 A/B/C/D, 2025A, A卷, B站)
+      s = s.replace(
+        /(?<![A-Za-z_\u0000&])([a-zA-Z])(?![A-Za-z0-9_;])/g,
+        (m, ch, offset, fullStr) => {
+          const prev = fullStr.slice(Math.max(0, offset - 4), offset);
+          const next = fullStr.slice(offset + 1, offset + 4);
+          if (/\d{4}$/.test(prev)) return m; // e.g., 2025A
+          if (/[A-D]/.test(ch)) {
+            if (/(?:选|选项|答案|为|项|故|是)\s*$/.test(prev)) return m;
+            if (/^\s*(?:卷|站|项|题|错|对|、)/.test(next) && /(?:选|项|考|真题|模拟|202\d)/.test(prev + next)) {
+              return m;
+            }
+          }
+          if (ch === "B" && /^\s*站/.test(next)) return m;
+          if ((ch === "A" || ch === "B") && /^\s*卷/.test(next)) return m;
+          return stash(`<span class="math-expr"><var class="math-var">${ch}</var></span>`);
+        }
+      );
+
+      // Standalone Greek & accented math variables (x̄, ȳ, ŷ, â, μ̂, α, λ, σ, ξ, ρ, etc.)
+      s = s.replace(
+        /([A-Za-z\u00c0-\u024fα-ω][\u0300-\u036f]|[\u00e2\u0177\u0233αβγδεζηθλμνξρστφχψω])/g,
+        (_, sym) => stash(`<span class="math-expr"><var class="math-var">${sym}</var></span>`)
+      );
+    }
+
+    // Restore placeholders (handle nested placeholders if any)
+    let guard = 0;
+    while (s.includes("\u0000M") && guard < 6) {
+      s = s.replace(/\u0000M(\d+)\u0000/g, (_, idx) => tokens[Number(idx)]);
+      guard++;
+    }
+
+    return s;
+  }
+
   function formatDuration(sec) {
     const s = Math.max(0, Math.floor(sec));
     const m = Math.floor(s / 60);
@@ -73,6 +284,7 @@
     icon: (name) => ICONS[name] || "",
     escapeHtml,
     formatRichText,
+    formatMathText,
     formatDuration,
     showToast
   };

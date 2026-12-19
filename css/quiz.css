@@ -3195,6 +3195,105 @@
   flex-wrap: wrap;
 }
 
+/* ==================== Exam-Paper Math Typography ==================== */
+.math-expr {
+  font-family: "STIX Two Math", "Cambria Math", "Times New Roman", Georgia, serif;
+  font-size: 1.06em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.math-var {
+  font-family: "STIX Two Math", "Cambria Math", "Times New Roman", Georgia, serif;
+  font-style: italic;
+  font-weight: inherit;
+  padding-right: 0.04em;
+}
+
+.math-var.is-upright {
+  font-style: normal;
+  padding-right: 0;
+}
+
+.math-sub,
+.math-sup {
+  font-family: "STIX Two Math", "Cambria Math", "Times New Roman", Georgia, serif;
+  font-size: 0.72em;
+  line-height: 0;
+  position: relative;
+  vertical-align: baseline;
+  font-style: normal;
+}
+
+.math-sub {
+  bottom: -0.24em;
+  margin-left: 0.01em;
+}
+
+.math-sup {
+  top: -0.44em;
+  margin-left: 0.02em;
+}
+
+.math-sub-nested {
+  font-size: 0.8em;
+  line-height: 0;
+  position: relative;
+  bottom: -0.2em;
+  vertical-align: baseline;
+}
+
+.math-sub i,
+.math-sup i,
+.math-sub-nested i {
+  font-style: italic;
+}
+
+.math-subsup {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  vertical-align: -0.26em;
+  line-height: 0.92;
+  margin-left: 0.02em;
+  margin-right: 0.04em;
+}
+
+.math-subsup .math-sup,
+.math-subsup .math-sub {
+  position: static;
+  display: block;
+  font-size: 0.68em;
+  line-height: 1.04;
+  margin-left: 0;
+}
+
+.math-subsup .math-sup {
+  margin-bottom: 0.04em;
+}
+
+.math-op-wrap .math-op {
+  font-family: "STIX Two Math", "Cambria Math", "Times New Roman", Georgia, serif;
+  font-style: normal;
+  font-size: 1.12em;
+  vertical-align: -0.04em;
+}
+
+.math-op-wrap .math-delim {
+  font-style: normal;
+}
+
+.ml-solution-pre .math-expr,
+.em-formula-pre .math-expr {
+  font-size: 1.04em;
+}
+
+.ml-solution-pre .math-subsup,
+.em-formula-pre .math-subsup {
+  vertical-align: -0.22em;
+}
+
 /* ==================== Empty State ==================== */
 .empty-state {
   text-align: center;
