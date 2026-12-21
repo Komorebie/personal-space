@@ -107,7 +107,7 @@
                       class="essay-draft-input"
                       rows="3"
                       data-draft-for="${item.id}"
-                      placeholder="先试着在这里列出你的答题要点 / 关键词框架（自动保存），再展开参考答案核对……"
+                      placeholder="答题草稿"
                     >${UI.escapeHtml(prog.draft || "")}</textarea>
                   </div>
                 `
@@ -119,7 +119,7 @@
                 ? `
                   <div class="essay-controls">
                     <button class="btn btn-soft btn-sm" data-toggle-tip="${item.id}">
-                      <span>${tipVisible && !ansVisible ? "隐藏背诵口诀" : "提示：先看背诵口诀"}</span>
+                      <span>${tipVisible && !ansVisible ? "隐藏口诀" : "背诵口诀"}</span>
                     </button>
                     <button class="btn btn-primary btn-sm" data-toggle-ans="${item.id}">
                       <span>${ansVisible ? "收起参考答案" : "展开参考答案"}</span>
@@ -144,17 +144,6 @@
               ansVisible
                 ? `
                   <div class="essay-answer-panel">
-                    ${
-                      item.flowDiagram
-                        ? `
-                          <div class="essay-flow-wrap">
-                            <div class="explanation-heading">核心流程图（考场可画图拿高分）</div>
-                            <pre class="essay-flow-pre">${UI.escapeHtml(item.flowDiagram)}</pre>
-                          </div>
-                        `
-                        : ""
-                    }
-
                     <div class="essay-full-details">
                       <div class="explanation-heading" style="padding:11px 15px;margin:0;background:var(--primary-soft);color:var(--primary);">参考答案</div>
                       <div class="essay-full-prose">${UI.formatRichText(item.standardAnswer)}</div>
