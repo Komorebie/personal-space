@@ -254,6 +254,329 @@
     return s;
   }
 
+  /* ==================== Display Math Typesetter (Handwritten / Textbook Style) ==================== */
+  function renderMathBlock(tex) {
+    const src = String(tex || "");
+    const len = src.length;
+    let pos = 0;
+
+    const GREEK = {
+      alpha: "α",
+      beta: "β",
+      gamma: "γ",
+      delta: "δ",
+      varepsilon: "ε",
+      epsilon: "ε",
+      eta: "η",
+      theta: "θ",
+      lambda: "λ",
+      mu: "μ",
+      xi: "ξ",
+      pi: "π",
+      rho: "ρ",
+      sigma: "σ",
+      chi: "χ",
+      Sigma: "Σ",
+      Phi: "Φ",
+      Omega: "Ω"
+    };
+
+    const SYMBOLS = {
+      times: '<span class="m-op-bin">×</span>',
+      cdot: '<span class="m-op-bin">·</span>',
+      pm: '<span class="m-op-bin">±</span>',
+      le: '<span class="m-op-rel">≤</span>',
+      ge: '<span class="m-op-rel">≥</span>',
+      ne: '<span class="m-op-rel">≠</span>',
+      approx: '<span class="m-op-rel">≈</span>',
+      sim: '<span class="m-op-rel">∼</span>',
+      iff: '<span class="m-op-rel">⇔</span>',
+      implies: '<span class="m-op-rel">⇒</span>',
+      to: '<span class="m-op-rel">→</span>',
+      subseteq: '<span class="m-op-rel">⊆</span>',
+      in: '<span class="m-op-rel">∈</span>',
+      infty: '<span class="m-rm">∞</span>',
+      partial: '<span class="m-rm">∂</span>',
+      ldots: '<span class="m-rm">…</span>',
+      cdots: '<span class="m-rm">⋯</span>',
+      quad: '<span class="m-quad"></span>',
+      qquad: '<span class="m-qquad"></span>'
+    };
+
+    const BIG_OPS = {
+      sum: "∑",
+      prod: "∏",
+      max: "max",
+      min: "min"
+    };
+
+    function skipSpaces() {
+      while (pos < len && (src[pos] === " " || src[pos] === "\t" || src[pos] === "\n")) {
+        pos++;
+      }
+    }
+
+    function readGroupRaw() {
+      skipSpaces();
+      if (pos >= len) return "";
+      if (src[pos] === "{") {
+        pos++;
+        let depth = 1;
+        let out = "";
+        while (pos < len && depth > 0) {
+          const ch = src[pos++];
+          if (ch === "{") {
+            depth++;
+            out += ch;
+          } else if (ch === "}") {
+            depth--;
+            if (depth > 0) out += ch;
+          } else {
+            out += ch;
+          }
+        }
+        return out;
+      }
+      if (src[pos] === "\\") {
+        let cmd = "\\";
+        pos++;
+        if (pos < len && /[A-Za-z]/.test(src[pos])) {
+          while (pos < len && /[A-Za-z]/.test(src[pos])) cmd += src[pos++];
+        } else if (pos < len) {
+          cmd += src[pos++];
+        }
+        return cmd;
+      }
+      return src[pos++];
+    }
+
+    function readDelimToken() {
+      skipSpaces();
+      if (pos >= len) return "";
+      if (src.startsWith("\\|", pos)) {
+        pos += 2;
+        return "‖";
+      }
+      if (src.startsWith("\\{", pos)) {
+        pos += 2;
+        return "{";
+      }
+      if (src.startsWith("\\}", pos)) {
+        pos += 2;
+        return "}";
+      }
+      const ch = src[pos++];
+      return ch === "." ? "" : ch;
+    }
+
+    function parseSequence(stopAtRight) {
+      let html = "";
+      while (pos < len) {
+        skipSpaces();
+        if (pos >= len) break;
+        if (stopAtRight && src.startsWith("\\right", pos)) {
+          break;
+        }
+        if (src[pos] === "}") break;
+
+        let atomHtml = "";
+        let isBigOp = false;
+        let bigOpSym = "";
+        let isInt = false;
+
+        const ch = src[pos];
+        if (ch === "\\") {
+          pos++;
+          if (pos >= len) break;
+          const nextCh = src[pos];
+          if (nextCh === ",") {
+            pos++;
+            html += '<span class="m-thin"></span>';
+            continue;
+          }
+          if (nextCh === "!") {
+            pos++;
+            continue;
+          }
+          if (nextCh === "|") {
+            pos++;
+            atomHtml = '<span class="m-rm">‖</span>';
+          } else if (nextCh === "{") {
+            pos++;
+            atomHtml = '<span class="m-rm">{</span>';
+          } else if (nextCh === "}") {
+            pos++;
+            atomHtml = '<span class="m-rm">}</span>';
+          } else if (nextCh === "\\") {
+            pos++;
+            html += "<br/>";
+            continue;
+          } else if (/[A-Za-z]/.test(nextCh)) {
+            let cmd = "";
+            while (pos < len && /[A-Za-z]/.test(src[pos])) cmd += src[pos++];
+
+            if (cmd === "frac") {
+              const numRaw = readGroupRaw();
+              const denRaw = readGroupRaw();
+              atomHtml = `<span class="m-frac"><span class="m-num">${renderMathBlock(numRaw)}</span><span class="m-den">${renderMathBlock(denRaw)}</span></span>`;
+            } else if (cmd === "sqrt") {
+              const bodyRaw = readGroupRaw();
+              atomHtml = `<span class="m-sqrt"><svg class="m-sqrt-svg" viewBox="0 0 14 24" preserveAspectRatio="none" aria-hidden="true"><path d="M1 14.5 L4.5 22.8 L13.6 0.8" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="m-sqrt-body">${renderMathBlock(bodyRaw)}</span></span>`;
+            } else if (cmd === "bar") {
+              const bodyRaw = readGroupRaw();
+              atomHtml = `<span class="m-overbar">${renderMathBlock(bodyRaw)}</span>`;
+            } else if (cmd === "hat") {
+              const bodyRaw = readGroupRaw();
+              atomHtml = `<span class="m-overhat"><svg class="m-hat-svg" viewBox="0 0 12 5" aria-hidden="true"><path d="M1 4.4 L6 1 L11 4.4" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="m-overhat-body">${renderMathBlock(bodyRaw)}</span></span>`;
+            } else if (cmd === "mathrm" || cmd === "text") {
+              const bodyRaw = readGroupRaw();
+              atomHtml = `<span class="m-rm">${escapeHtml(bodyRaw)}</span>`;
+            } else if (cmd === "mathscr") {
+              const bodyRaw = readGroupRaw();
+              atomHtml = `<span class="m-scr">${escapeHtml(bodyRaw)}</span>`;
+            } else if (cmd === "substack") {
+              const bodyRaw = readGroupRaw();
+              const rows = bodyRaw.split("\\\\").map((r) => `<span>${renderMathBlock(r.trim())}</span>`).join("");
+              atomHtml = `<span class="m-substack">${rows}</span>`;
+            } else if (cmd === "xrightarrow") {
+              const lblRaw = readGroupRaw();
+              atomHtml = `<span class="m-xarrow"><span class="m-xarrow-lbl">${renderMathBlock(lblRaw)}</span><span class="m-xarrow-bar">━━▶</span></span>`;
+            } else if (cmd === "left") {
+              const openDelim = readDelimToken();
+              const inner = parseSequence(true);
+              let closeDelim = "";
+              if (src.startsWith("\\right", pos)) {
+                pos += 6;
+                closeDelim = readDelimToken();
+              }
+              const renderTallDelim = (d) => {
+                if (!d) return "";
+                if (d === "(") {
+                  return '<svg class="m-delim-svg" viewBox="0 0 9 30" preserveAspectRatio="none" aria-hidden="true"><path d="M7.8 1 C2.2 7, 2.2 23, 7.8 29" fill="none" stroke="currentColor" stroke-width="1.45" vector-effect="non-scaling-stroke" stroke-linecap="round"/></svg>';
+                }
+                if (d === ")") {
+                  return '<svg class="m-delim-svg" viewBox="0 0 9 30" preserveAspectRatio="none" aria-hidden="true"><path d="M1.2 1 C6.8 7, 6.8 23, 1.2 29" fill="none" stroke="currentColor" stroke-width="1.45" vector-effect="non-scaling-stroke" stroke-linecap="round"/></svg>';
+                }
+                if (d === "[") {
+                  return '<svg class="m-delim-svg" viewBox="0 0 8 30" preserveAspectRatio="none" aria-hidden="true"><path d="M7 1 L2 1 L2 29 L7 29" fill="none" stroke="currentColor" stroke-width="1.45" vector-effect="non-scaling-stroke"/></svg>';
+                }
+                if (d === "]") {
+                  return '<svg class="m-delim-svg" viewBox="0 0 8 30" preserveAspectRatio="none" aria-hidden="true"><path d="M1 1 L6 1 L6 29 L1 29" fill="none" stroke="currentColor" stroke-width="1.45" vector-effect="non-scaling-stroke"/></svg>';
+                }
+                if (d === "|") {
+                  return '<span class="m-delim-bar"></span>';
+                }
+                if (d === "‖") {
+                  return '<span class="m-delim-dbar"></span>';
+                }
+                return `<span class="m-delim">${escapeHtml(d)}</span>`;
+              };
+              atomHtml = `<span class="m-delim-wrap">${renderTallDelim(openDelim)}<span class="m-delim-inner">${inner}</span>${renderTallDelim(closeDelim)}</span>`;
+            } else if (cmd === "int") {
+              isInt = true;
+              atomHtml = '<span class="m-int-sym">∫</span>';
+            } else if (BIG_OPS[cmd]) {
+              isBigOp = true;
+              bigOpSym = BIG_OPS[cmd];
+            } else if (GREEK[cmd]) {
+              const isUpper = /^[A-Z]/.test(cmd);
+              atomHtml = isUpper
+                ? `<span class="m-rm">${GREEK[cmd]}</span>`
+                : `<var class="m-var">${GREEK[cmd]}</var>`;
+            } else if (SYMBOLS[cmd]) {
+              html += SYMBOLS[cmd];
+              continue;
+            } else {
+              atomHtml = `<span class="m-rm">${escapeHtml(cmd)}</span>`;
+            }
+          } else {
+            pos++;
+            atomHtml = escapeHtml(nextCh);
+          }
+        } else if (ch === "{") {
+          const grpRaw = readGroupRaw();
+          atomHtml = renderMathBlock(grpRaw);
+        } else if (/[A-Za-z]/.test(ch)) {
+          pos++;
+          atomHtml = `<var class="m-var">${ch}</var>`;
+        } else if (/[0-9.]/.test(ch)) {
+          let num = "";
+          while (pos < len && /[0-9.]/.test(src[pos])) num += src[pos++];
+          atomHtml = `<span class="m-num-lit">${num}</span>`;
+        } else if (ch === "'") {
+          let primes = "";
+          while (pos < len && src[pos] === "'") {
+            primes += "′";
+            pos++;
+          }
+          html += `<sup class="m-prime">${primes}</sup>`;
+          continue;
+        } else if (ch === "+" || ch === "-") {
+          pos++;
+          const sym = ch === "-" ? "−" : "+";
+          const isUnary = html === "" || /(?:m-op-rel|m-op-bin|m-delim|m-open-p|m-comma)">[^<]*<\/span>$/.test(html);
+          html += isUnary ? `<span class="m-rm">${sym}</span>` : `<span class="m-op-bin">${sym}</span>`;
+          continue;
+        } else if (ch === "=" || ch === "<" || ch === ">") {
+          pos++;
+          html += `<span class="m-op-rel">${escapeHtml(ch)}</span>`;
+          continue;
+        } else if (ch === ",") {
+          pos++;
+          html += '<span class="m-comma">,</span>';
+          continue;
+        } else if (ch === "(" || ch === "[") {
+          pos++;
+          atomHtml = `<span class="m-open-p">${ch}</span>`;
+        } else if (ch === ")" || ch === "]" || ch === "|" || ch === "!" || ch === "/") {
+          pos++;
+          atomHtml = `<span class="m-rm">${ch}</span>`;
+        } else {
+          pos++;
+          atomHtml = `<span class="m-rm">${escapeHtml(ch)}</span>`;
+        }
+
+        // Check trailing subscripts and superscripts in any order (_ then ^ or ^ then _)
+        let subHtml = null;
+        let supHtml = null;
+        while (pos < len) {
+          skipSpaces();
+          if (pos < len && src[pos] === "_" && subHtml === null) {
+            pos++;
+            subHtml = renderMathBlock(readGroupRaw());
+          } else if (pos < len && src[pos] === "^" && supHtml === null) {
+            pos++;
+            supHtml = renderMathBlock(readGroupRaw());
+          } else {
+            break;
+          }
+        }
+
+        if (isBigOp) {
+          const isWord = /^[a-z]+$/.test(bigOpSym);
+          html += `<span class="m-bigop-col">${supHtml !== null ? `<span class="m-bigop-sup">${supHtml}</span>` : ""}<span class="m-bigop-sym ${isWord ? "is-word" : ""}">${bigOpSym}</span>${subHtml !== null ? `<span class="m-bigop-sub">${subHtml}</span>` : ""}</span>`;
+        } else if (isInt) {
+          if (subHtml !== null || supHtml !== null) {
+            html += `<span class="m-int-wrap">${atomHtml}<span class="m-int-lim"><span class="m-int-sup">${supHtml || ""}</span><span class="m-int-sub">${subHtml || ""}</span></span></span>`;
+          } else {
+            html += atomHtml;
+          }
+        } else if (subHtml !== null && supHtml !== null) {
+          html += `<span class="m-atom">${atomHtml}<span class="m-subsup"><span class="m-sup">${supHtml}</span><span class="m-sub">${subHtml}</span></span></span>`;
+        } else if (subHtml !== null) {
+          html += `<span class="m-atom">${atomHtml}<sub class="m-sub-solo">${subHtml}</sub></span>`;
+        } else if (supHtml !== null) {
+          html += `<span class="m-atom">${atomHtml}<sup class="m-sup-solo">${supHtml}</sup></span>`;
+        } else {
+          html += atomHtml;
+        }
+      }
+      return html;
+    }
+
+    return parseSequence(false);
+  }
+
   function formatDuration(sec) {
     const s = Math.max(0, Math.floor(sec));
     const m = Math.floor(s / 60);
@@ -285,6 +608,7 @@
     escapeHtml,
     formatRichText,
     formatMathText,
+    renderMathBlock,
     formatDuration,
     showToast
   };

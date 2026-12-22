@@ -31,6 +31,7 @@
     const mlNotesCount = global.MLReviewModule ? global.MLReviewModule.getNotes().length : 0;
     const mlExamsCount = global.MLReviewModule ? global.MLReviewModule.getExams().length : 0;
     const emPapersCount = global.EMModule ? global.EMModule.getPapers().length : 0;
+    const emFormulasCount = global.EMModule && global.EMModule.getFormulas ? global.EMModule.getFormulas().length : 0;
     const emTopicsCount = global.EMModule ? global.EMModule.getTopics().length : 0;
 
     const poolSize = courseQs.length;
@@ -42,6 +43,7 @@
     const isMlNotesSub = course === "ml" && dashboardState.mlSubModule === "notes";
     const isMlExamSub = course === "ml" && dashboardState.mlSubModule === "exam";
     const isEmPapersSub = course === "em" && dashboardState.emSubModule === "papers";
+    const isEmFormulasSub = course === "em" && dashboardState.emSubModule === "formulas";
     const isEmTopicsSub = course === "em" && dashboardState.emSubModule === "topics";
     const isEmSyllabusSub = course === "em" && dashboardState.emSubModule === "syllabus";
 
@@ -92,6 +94,10 @@
             <button class="em-subtab ${dashboardState.emSubModule === "papers" ? "active" : ""}" data-em-sub="papers">
               <span>真题卷精练</span>
               <span class="em-subtab-meta tabular-nums">${emPapersCount}套</span>
+            </button>
+            <button class="em-subtab ${dashboardState.emSubModule === "formulas" ? "active" : ""}" data-em-sub="formulas">
+              <span>必背公式</span>
+              <span class="em-subtab-meta tabular-nums">${emFormulasCount}条</span>
             </button>
             <button class="em-subtab ${dashboardState.emSubModule === "topics" ? "active" : ""}" data-em-sub="topics">
               <span>题型专项与视频</span>
@@ -186,6 +192,13 @@
       container.innerHTML = `${headerHtml}<div id="em-subcontainer"></div>`;
       bindTopSwitchers(container, app);
       global.EMModule.renderPapers(container.querySelector("#em-subcontainer"), app, { fresh: true });
+      return;
+    }
+
+    if (isEmFormulasSub && global.EMModule) {
+      container.innerHTML = `${headerHtml}<div id="em-subcontainer"></div>`;
+      bindTopSwitchers(container, app);
+      global.EMModule.renderFormulas(container.querySelector("#em-subcontainer"), app);
       return;
     }
 

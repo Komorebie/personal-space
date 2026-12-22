@@ -9,8 +9,15 @@
     paperChoicePerms: {}, // { [paperId]: Array<{ displayKeys, dispToOrig, origToDisp }> }
     topicPillar: "全部", // "全部" | "矩阵论" | "数值分析" | "数理统计"
     topicOnlyUnmastered: false,
+    formulaFilter: "全部", // "全部" | "考纲必背" | "矩阵论" | "数值分析" | "数理统计" | "未背"
+    formulaMaskMode: false,
+    formulaRevealed: {}, // { [id]: true }
     syllabusPillar: "全部" // "全部" | "矩阵论" | "数值分析" | "数理统计"
   };
+
+  function getFormulas() {
+    return (global.EM_MUST_FORMULAS || []).slice();
+  }
 
   function getPaperChoicePerms(paper, forceRefresh) {
     if (forceRefresh || !emState.paperChoicePerms[paper.id]) {
@@ -818,12 +825,140 @@
     });
   }
 
+  /* ==================== 4. 必背数学公式视图（手写/卷面排版） ==================== */
+  function renderFormulas(container, app) {
+    const all = getFormulas();
+    const masteredCnt = all.filter((f) => Storage.isEmMastered(f.id)).length;
+    const filters = [
+      { id: "全部", label: `全部 (${all.length})` },
+      { id: "考纲必背", label: `考纲打★必背 (${all.filter((f) => f.starred).length})` },
+      { id: "数值分析", label: `数值分析 (${all.filter((f) => f.pillar === "数值分析").length})` },
+      { id: "矩阵论", label: `矩阵论 (${all.filter((f) => f.pillar === "矩阵论").length})` },
+      { id: "数理统计", label: `数理统计 (${all.filter((f) => f.pillar === "数理统计").length})` },
+      { id: "未背", label: `未背 (${all.length - masteredCnt})` }
+    ];
+
+    const visible = all.filter((f) => {
+      if (emState.formulaFilter === "考纲必背") return !!f.starred;
+      if (emState.formulaFilter === "未背") return !Storage.isEmMastered(f.id);
+      if (emState.formulaFilter !== "全部") return f.pillar === emState.formulaFilter;
+      return true;
+    });
+
+    const barHtml = `
+      <div class="card dl-glossary-bar">
+        <div class="dl-glossary-bar-top">
+          <div class="dl-glossary-cats">
+            ${filters
+              .map(
+                (ft) =>
+                  `<button class="chip-btn ${emState.formulaFilter === ft.id ? "active" : ""}" data-em-ff="${ft.id}">${ft.label}</button>`
+              )
+              .join("")}
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <div class="mode-pill-toggle" role="tablist">
+              <button class="${!emState.formulaMaskMode ? "active" : ""}" data-em-fmask="0">速览背诵</button>
+              <button class="${emState.formulaMaskMode ? "active" : ""}" data-em-fmask="1">遮罩自测</button>
+            </div>
+            <span class="dl-glossary-progress tabular-nums">
+              已背 <strong style="color:var(--purple)">${masteredCnt}</strong> / ${all.length}
+            </span>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const cardsHtml =
+      visible.length === 0
+        ? `<div class="card empty-state"><h4>当前筛选下已全部掌握</h4></div>`
+        : visible
+            .map((f, idx) => {
+              const done = Storage.isEmMastered(f.id);
+              const masked = emState.formulaMaskMode && !emState.formulaRevealed[f.id];
+              const rowsHtml = (f.lines || [])
+                .map(
+                  (ln) => `
+                    <div class="em-formula-row">
+                      ${ln.label ? `<span class="em-formula-row-label">${UI.escapeHtml(ln.label)}</span>` : ""}
+                      <div class="m-display">${UI.renderMathBlock(ln.tex)}</div>
+                    </div>
+                  `
+                )
+                .join("");
+
+              return `
+                <article class="card em-formula-card ${f.wide ? "is-full-span" : ""} ${done ? "mastered" : ""}">
+                  <div class="em-formula-card-head">
+                    <div class="em-topic-badges">
+                      <span class="q-counter tabular-nums" style="color:var(--purple)">${String(idx + 1).padStart(2, "0")}</span>
+                      <span class="badge badge-multiple">${UI.escapeHtml(f.pillar)}</span>
+                      ${f.starred ? `<span class="badge badge-amber">考纲必背 ★</span>` : ""}
+                    </div>
+                    <button class="dl-master-btn ${done ? "active" : ""}" data-em-fmaster="${f.id}">
+                      ${UI.icon("check")}
+                      <span>${done ? "已背" : "打卡"}</span>
+                    </button>
+                  </div>
+
+                  <h3 class="em-formula-card-title">${UI.escapeHtml(f.title)}</h3>
+
+                  <div class="em-formula-sheet ${masked ? "is-masked" : ""}" data-em-freveal="${f.id}">
+                    ${rowsHtml}
+                    ${masked ? `<div class="em-formula-mask-btn">点击核对公式</div>` : ""}
+                  </div>
+                </article>
+              `;
+            })
+            .join("");
+
+    container.innerHTML = `
+      <div class="ml-review-wrap">
+        ${barHtml}
+        <div class="em-formula-grid">${cardsHtml}</div>
+      </div>
+    `;
+
+    container.querySelectorAll("[data-em-ff]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        emState.formulaFilter = btn.getAttribute("data-em-ff");
+        renderFormulas(container, app);
+      });
+    });
+
+    container.querySelectorAll("[data-em-fmask]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        emState.formulaMaskMode = btn.getAttribute("data-em-fmask") === "1";
+        emState.formulaRevealed = {};
+        renderFormulas(container, app);
+      });
+    });
+
+    container.querySelectorAll("[data-em-freveal]").forEach((box) => {
+      box.addEventListener("click", () => {
+        if (!emState.formulaMaskMode) return;
+        const id = box.getAttribute("data-em-freveal");
+        emState.formulaRevealed[id] = !emState.formulaRevealed[id];
+        renderFormulas(container, app);
+      });
+    });
+
+    container.querySelectorAll("[data-em-fmaster]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        Storage.toggleEmMastered(btn.getAttribute("data-em-fmaster"));
+        renderFormulas(container, app);
+      });
+    });
+  }
+
   global.EMModule = {
     getPapers,
     getTopics,
     getSyllabus,
+    getFormulas,
     renderPapers,
     renderTopics,
-    renderSyllabus
+    renderSyllabus,
+    renderFormulas
   };
 })(window);

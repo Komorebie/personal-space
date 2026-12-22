@@ -569,4 +569,379 @@
       ]
     }
   ];
+
+  /* ==================== 必背数学公式表（按手写/卷面标准排版） ==================== */
+  global.EM_MUST_FORMULAS = [
+    /* ---------- 一、数值分析（考纲打 ★ 必背置顶） ---------- */
+    {
+      id: "emf-na-newton",
+      pillar: "数值分析",
+      starred: true,
+      title: "Newton（牛顿）迭代法",
+      lines: [
+        { tex: "x_{k+1} = x_k - \\frac{f(x_k)}{f'(x_k)}" }
+      ]
+    },
+    {
+      id: "emf-na-lagrange",
+      pillar: "数值分析",
+      starred: true,
+      wide: true,
+      title: "低阶 Lagrange 插值公式",
+      lines: [
+        {
+          label: "一般式",
+          tex: "L_n(x) = \\sum_{k=0}^{n} y_k\\,l_k(x), \\quad l_k(x) = \\prod_{\\substack{j=0 \\\\ j \\ne k}}^{n} \\frac{x - x_j}{x_k - x_j}"
+        },
+        {
+          label: "线性插值",
+          tex: "L_1(x) = y_0\\frac{x - x_1}{x_0 - x_1} + y_1\\frac{x - x_0}{x_1 - x_0}"
+        },
+        {
+          label: "二次插值",
+          tex: "L_2(x) = y_0\\frac{(x - x_1)(x - x_2)}{(x_0 - x_1)(x_0 - x_2)} + y_1\\frac{(x - x_0)(x - x_2)}{(x_1 - x_0)(x_1 - x_2)} + y_2\\frac{(x - x_0)(x - x_1)}{(x_2 - x_0)(x_2 - x_1)}"
+        }
+      ]
+    },
+    {
+      id: "emf-na-remainder",
+      pillar: "数值分析",
+      starred: true,
+      wide: true,
+      title: "Lagrange 插值余项公式",
+      lines: [
+        {
+          label: "一般式",
+          tex: "R_n(x) = \\frac{f^{(n+1)}(\\xi)}{(n+1)!}\\prod_{k=0}^{n}(x - x_k)"
+        },
+        {
+          label: "一次 / 二次",
+          tex: "R_1(x) = \\frac{f''(\\xi)}{2!}(x - x_0)(x - x_1), \\quad R_2(x) = \\frac{f'''(\\xi)}{3!}(x - x_0)(x - x_1)(x - x_2)"
+        }
+      ]
+    },
+    {
+      id: "emf-na-quadrature",
+      pillar: "数值分析",
+      starred: true,
+      wide: true,
+      title: "常见数值求积公式",
+      lines: [
+        {
+          label: "左 / 右矩形",
+          tex: "\\int_{a}^{b} f(x)\\,\\mathrm{d}x \\approx (b - a)f(a), \\quad \\int_{a}^{b} f(x)\\,\\mathrm{d}x \\approx (b - a)f(b)"
+        },
+        {
+          label: "中矩形",
+          tex: "\\int_{a}^{b} f(x)\\,\\mathrm{d}x \\approx (b - a)\\,f\\left(\\frac{a + b}{2}\\right)"
+        },
+        {
+          label: "梯形公式",
+          tex: "\\int_{a}^{b} f(x)\\,\\mathrm{d}x \\approx \\frac{b - a}{2}\\left[f(a) + f(b)\\right]"
+        },
+        {
+          label: "辛甫生公式",
+          tex: "\\int_{a}^{b} f(x)\\,\\mathrm{d}x \\approx \\frac{b - a}{6}\\left[f(a) + 4f\\left(\\frac{a + b}{2}\\right) + f(b)\\right]"
+        }
+      ]
+    },
+    {
+      id: "emf-na-piecewise",
+      pillar: "数值分析",
+      starred: false,
+      title: "分段线性插值误差界",
+      lines: [
+        {
+          tex: "|R_1(x)| \\le \\frac{M_2}{8}h^2, \\quad M_2 = \\max_{x \\in [a,b]} |f''(x)|"
+        }
+      ]
+    },
+    {
+      id: "emf-na-diff",
+      pillar: "数值分析",
+      starred: false,
+      wide: true,
+      title: "数值微分三类差商公式",
+      lines: [
+        {
+          label: "向前差商",
+          tex: "f'(x_0) \\approx \\frac{f(x_0 + h) - f(x_0)}{h}"
+        },
+        {
+          label: "向后差商",
+          tex: "f'(x_0) \\approx \\frac{f(x_0) - f(x_0 - h)}{h}"
+        },
+        {
+          label: "中心差商",
+          tex: "f'(x_0) \\approx \\frac{f(x_0 + h) - f(x_0 - h)}{2h}"
+        }
+      ]
+    },
+    {
+      id: "emf-na-error",
+      pillar: "数值分析",
+      starred: false,
+      wide: true,
+      title: "有效数字与函数误差传播公式",
+      lines: [
+        {
+          label: "有效数字",
+          tex: "|x^* - x| \\le \\frac{1}{2} \\times 10^{m - n + 1}"
+        },
+        {
+          label: "绝对误差限",
+          tex: "\\varepsilon(y^*) \\approx \\sum_{i=1}^{n} \\left|\\frac{\\partial f}{\\partial x_i}\\right|\\varepsilon(x_i^*)"
+        },
+        {
+          label: "相对误差限",
+          tex: "\\varepsilon_r(y^*) \\approx \\sum_{i=1}^{n} \\left|\\frac{\\partial f}{\\partial x_i} \\cdot \\frac{x_i}{y}\\right|\\varepsilon_r(x_i^*)"
+        }
+      ]
+    },
+    {
+      id: "emf-na-bisection",
+      pillar: "数值分析",
+      starred: false,
+      title: "二分法误差界与不动点收敛条件",
+      lines: [
+        {
+          label: "二分法",
+          tex: "|x^* - x_k| \\le \\frac{b - a}{2^{k+1}} \\le \\varepsilon"
+        },
+        {
+          label: "不动点",
+          tex: "g([a,b]) \\subseteq [a,b], \\quad \\max_{x \\in [a,b]} |g'(x)| \\le L < 1"
+        }
+      ]
+    },
+    {
+      id: "emf-na-iter",
+      pillar: "数值分析",
+      starred: false,
+      wide: true,
+      title: "Jacobi 与 Gauss-Seidel 迭代矩阵及收敛判定",
+      lines: [
+        {
+          label: "矩阵拆分",
+          tex: "A = D + L + U"
+        },
+        {
+          label: "Jacobi",
+          tex: "x^{(k+1)} = Jx^{(k)} + D^{-1}b, \\quad J = -D^{-1}(L + U)"
+        },
+        {
+          label: "Gauss-Seidel",
+          tex: "x^{(k+1)} = Gx^{(k)} + (D + L)^{-1}b, \\quad G = -(D + L)^{-1}U"
+        },
+        {
+          label: "收敛判定",
+          tex: "|a_{ii}| > \\sum_{j \\ne i} |a_{ij}| \\implies \\text{收敛}, \\quad \\rho(B) = \\max_{i} |\\lambda_i| < 1 \\iff \\text{收敛}"
+        }
+      ]
+    },
+
+    /* ---------- 二、矩阵论 ---------- */
+    {
+      id: "emf-mt-ortho",
+      pillar: "矩阵论",
+      starred: false,
+      title: "正交矩阵、伴随矩阵与行列式公式",
+      lines: [
+        {
+          tex: "A^{\\mathrm{T}}A = I \\iff A^{-1} = A^{\\mathrm{T}}, \\quad |A| = \\pm 1"
+        },
+        {
+          tex: "A^* = |A|A^{-1}, \\quad |kA| = k^n|A|, \\quad |AB| = |A||B|"
+        }
+      ]
+    },
+    {
+      id: "emf-mt-quad",
+      pillar: "矩阵论",
+      starred: false,
+      wide: true,
+      title: "正交变换化实二次型与施密特正交化",
+      lines: [
+        {
+          label: "标准形",
+          tex: "f(x) = x^{\\mathrm{T}}Ax \\xrightarrow{x = Py} f = \\lambda_1 y_1^2 + \\lambda_2 y_2^2 + \\lambda_3 y_3^2"
+        },
+        {
+          label: "施密特正交化",
+          tex: "\\beta_1 = \\alpha_1, \\quad \\beta_2 = \\alpha_2 - \\frac{(\\alpha_2, \\beta_1)}{(\\beta_1, \\beta_1)}\\beta_1, \\quad \\eta_i = \\frac{\\beta_i}{\\|\\beta_i\\|}"
+        }
+      ]
+    },
+    {
+      id: "emf-mt-svd",
+      pillar: "矩阵论",
+      starred: false,
+      title: "矩阵奇异值分解（SVD）",
+      lines: [
+        {
+          tex: "A_{m \\times n} = U_{m \\times m}\\Sigma_{m \\times n}V_{n \\times n}^{\\mathrm{T}}"
+        },
+        {
+          tex: "\\sigma_i = \\sqrt{\\lambda_i(A^{\\mathrm{T}}A)}, \\quad u_i = \\frac{1}{\\sigma_i}Av_i"
+        }
+      ]
+    },
+    {
+      id: "emf-mt-householder",
+      pillar: "矩阵论",
+      starred: false,
+      title: "Householder 镜像变换矩阵",
+      lines: [
+        {
+          tex: "H = I - 2uu^{\\mathrm{T}} \\quad (\\|u\\|_2 = 1), \\quad u = \\frac{x - y}{\\|x - y\\|_2}"
+        },
+        {
+          tex: "H^{\\mathrm{T}} = H, \\quad H^2 = I, \\quad H^{-1} = H"
+        }
+      ]
+    },
+    {
+      id: "emf-mt-norms",
+      pillar: "矩阵论",
+      starred: false,
+      wide: true,
+      title: "常见向量范数与矩阵范数",
+      lines: [
+        {
+          label: "向量范数",
+          tex: "\\|x\\|_1 = \\sum_{i=1}^{n}|x_i|, \\quad \\|x\\|_2 = \\sqrt{\\sum_{i=1}^{n}x_i^2}, \\quad \\|x\\|_\\infty = \\max_{1 \\le i \\le n}|x_i|"
+        },
+        {
+          label: "1 / ∞ 范数",
+          tex: "\\|A\\|_1 = \\max_{j}\\sum_{i=1}^{n}|a_{ij}|, \\quad \\|A\\|_\\infty = \\max_{i}\\sum_{j=1}^{n}|a_{ij}|"
+        },
+        {
+          label: "2 / F 范数",
+          tex: "\\|A\\|_2 = \\sqrt{\\lambda_{\\mathrm{max}}(A^{\\mathrm{T}}A)}, \\quad \\|A\\|_F = \\sqrt{\\sum_{i=1}^{m}\\sum_{j=1}^{n}a_{ij}^2}"
+        }
+      ]
+    },
+    {
+      id: "emf-mt-basis",
+      pillar: "矩阵论",
+      starred: false,
+      title: "基变换、坐标变换与相似矩阵",
+      lines: [
+        {
+          label: "过渡矩阵",
+          tex: "\\mathscr{B}_2 = \\mathscr{B}_1 P \\implies P = M_1^{-1}M_2"
+        },
+        {
+          label: "坐标 / 矩阵",
+          tex: "x = Py \\iff y = P^{-1}x, \\quad B = P^{-1}AP"
+        }
+      ]
+    },
+
+    /* ---------- 三、数理统计 ---------- */
+    {
+      id: "emf-st-sampling",
+      pillar: "数理统计",
+      starred: false,
+      wide: true,
+      title: "三大抽样分布构造公式",
+      lines: [
+        {
+          label: "卡方分布",
+          tex: "\\chi^2 = \\sum_{i=1}^{n}Z_i^2 \\sim \\chi^2(n), \\quad \\frac{(n - 1)S^2}{\\sigma^2} \\sim \\chi^2(n - 1)"
+        },
+        {
+          label: "t / F 分布",
+          tex: "T = \\frac{Z}{\\sqrt{Y / n}} \\sim t(n), \\quad F = \\frac{U / n_1}{V / n_2} \\sim F(n_1, n_2)"
+        }
+      ]
+    },
+    {
+      id: "emf-st-single",
+      pillar: "数理统计",
+      starred: false,
+      wide: true,
+      title: "单正态总体均值与方差检验统计量",
+      lines: [
+        {
+          label: "σ 已知",
+          tex: "U = \\frac{\\bar{X} - \\mu_0}{\\sigma / \\sqrt{n}} \\sim N(0, 1)"
+        },
+        {
+          label: "σ 未知",
+          tex: "T = \\frac{\\bar{X} - \\mu_0}{S / \\sqrt{n}} \\sim t(n - 1)"
+        },
+        {
+          label: "方差检验",
+          tex: "\\chi^2 = \\frac{(n - 1)S^2}{\\sigma_0^2} \\sim \\chi^2(n - 1)"
+        }
+      ]
+    },
+    {
+      id: "emf-st-two",
+      pillar: "数理统计",
+      starred: false,
+      wide: true,
+      title: "双正态总体方差与均值检验统计量",
+      lines: [
+        {
+          label: "方差齐性",
+          tex: "F = \\frac{S_1^2}{S_2^2} \\sim F(n_1 - 1,\\, n_2 - 1)"
+        },
+        {
+          label: "两样本均值",
+          tex: "T = \\frac{\\bar{X} - \\bar{Y}}{S_w\\sqrt{\\frac{1}{n_1} + \\frac{1}{n_2}}} \\sim t(n_1 + n_2 - 2)"
+        },
+        {
+          label: "合并方差",
+          tex: "S_w^2 = \\frac{(n_1 - 1)S_1^2 + (n_2 - 1)S_2^2}{n_1 + n_2 - 2}"
+        }
+      ]
+    },
+    {
+      id: "emf-st-gof",
+      pillar: "数理统计",
+      starred: false,
+      title: "卡方拟合优度检验",
+      lines: [
+        {
+          tex: "\\chi^2 = \\sum_{i=1}^{k}\\frac{(O_i - E_i)^2}{E_i} \\sim \\chi^2(k - 1)"
+        }
+      ]
+    },
+    {
+      id: "emf-st-reg",
+      pillar: "数理统计",
+      starred: false,
+      wide: true,
+      title: "一元线性回归最小二乘公式",
+      lines: [
+        {
+          label: "回归方程",
+          tex: "\\hat{y} = \\hat{a} + \\hat{b}x, \\quad \\hat{b} = \\frac{l_{xy}}{l_{xx}}, \\quad \\hat{a} = \\bar{y} - \\hat{b}\\bar{x}"
+        },
+        {
+          label: "离均差和",
+          tex: "l_{xx} = \\sum_{i=1}^{n}(x_i - \\bar{x})^2, \\quad l_{xy} = \\sum_{i=1}^{n}(x_i - \\bar{x})(y_i - \\bar{y})"
+        }
+      ]
+    },
+    {
+      id: "emf-st-anova",
+      pillar: "数理统计",
+      starred: false,
+      wide: true,
+      title: "正交试验 L₉(3⁴) 方差分析公式",
+      lines: [
+        {
+          label: "平方和",
+          tex: "C = \\frac{T^2}{9}, \\quad \\mathrm{SS}_T = \\sum_{i=1}^{9}Y_i^2 - C, \\quad \\mathrm{SS}_j = \\frac{T_1^2 + T_2^2 + T_3^2}{3} - C"
+        },
+        {
+          label: "均方 / F 比",
+          tex: "\\mathrm{MS}_j = \\frac{\\mathrm{SS}_j}{2}, \\quad F_j = \\frac{\\mathrm{MS}_j}{\\mathrm{MS}_e} \\sim F(2, 2)"
+        }
+      ]
+    }
+  ];
 })(window);

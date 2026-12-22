@@ -3294,6 +3294,436 @@
   vertical-align: -0.22em;
 }
 
+/* ==================== Must-Memorize Formula Sheet (Display Math) ==================== */
+.em-formula-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.em-formula-card {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.em-formula-card.is-full-span {
+  grid-column: 1 / -1;
+}
+
+.em-formula-card.mastered {
+  border-color: var(--dl-border);
+  background: linear-gradient(180deg, #ffffff 0%, #f6fdf9 100%);
+}
+
+.em-formula-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.em-formula-card-title {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1.38;
+}
+
+.em-formula-sheet {
+  position: relative;
+  border-radius: 11px;
+  background: #faf9ff;
+  border: 1px solid var(--purple-border);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-x: auto;
+}
+
+.em-formula-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.em-formula-row-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--purple);
+  background: #ede9fe;
+  padding: 2px 8px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.em-formula-sheet.is-masked {
+  cursor: pointer;
+  user-select: none;
+}
+
+.em-formula-sheet.is-masked .em-formula-row {
+  filter: blur(8px);
+  opacity: 0.25;
+  pointer-events: none;
+  transition: filter 0.2s ease, opacity 0.2s ease;
+}
+
+.em-formula-mask-btn {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--purple);
+  background: rgba(250, 249, 255, 0.45);
+}
+
+/* Native Textbook / Handwritten Display Math Elements */
+.m-display {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  row-gap: 8px;
+  font-family: "STIX Two Math", "Cambria Math", "Times New Roman", "Songti SC", Georgia, serif;
+  font-size: 18px;
+  line-height: 1.5;
+  color: #1e1b4b;
+  letter-spacing: 0.01em;
+}
+
+.m-var {
+  font-style: italic;
+  font-weight: 400;
+  padding-right: 0.04em;
+}
+
+.m-rm,
+.m-num-lit,
+.m-open-p {
+  font-style: normal;
+}
+
+.m-scr {
+  font-family: "Snell Roundhand", "Brush Script MT", "Apple Chancery", "STIX Two Math", "Times New Roman", cursive, serif;
+  font-style: italic;
+  font-size: 1.06em;
+  padding-right: 0.06em;
+}
+
+.m-op-bin {
+  font-style: normal;
+  margin: 0 0.22em;
+}
+
+.m-op-rel {
+  font-style: normal;
+  margin: 0 0.3em;
+}
+
+.m-comma {
+  font-style: normal;
+  margin-right: 0.22em;
+}
+
+.m-thin {
+  display: inline-block;
+  width: 0.16em;
+}
+
+.m-quad {
+  display: inline-block;
+  width: 1em;
+}
+
+.m-qquad {
+  display: inline-block;
+  width: 1.6em;
+}
+
+.m-atom {
+  display: inline-flex;
+  align-items: baseline;
+  white-space: nowrap;
+}
+
+.m-sub-solo,
+.m-sup-solo,
+.m-prime {
+  font-size: 0.7em;
+  line-height: 0;
+  position: relative;
+  vertical-align: baseline;
+}
+
+.m-sub-solo {
+  bottom: -0.26em;
+  margin-left: 0.02em;
+}
+
+.m-sup-solo {
+  top: -0.46em;
+  margin-left: 0.02em;
+}
+
+.m-prime {
+  font-size: 0.85em;
+  top: -0.32em;
+  margin-left: 0.02em;
+}
+
+.m-subsup {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  vertical-align: -0.28em;
+  line-height: 0.94;
+  margin-left: 0.03em;
+  margin-right: 0.05em;
+}
+
+.m-subsup .m-sup,
+.m-subsup .m-sub {
+  font-size: 0.66em;
+  line-height: 1.05;
+}
+
+.m-subsup .m-sup {
+  margin-bottom: 0.04em;
+}
+
+.m-frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  margin: 0 0.14em;
+  font-size: 0.9em;
+  line-height: 1.25;
+}
+
+.m-frac .m-num {
+  padding: 0 0.24em 0.12em;
+  border-bottom: 1.35px solid currentColor;
+  text-align: center;
+  display: inline-flex;
+  align-items: center;
+}
+
+.m-frac .m-den {
+  padding: 0.14em 0.24em 0;
+  text-align: center;
+  display: inline-flex;
+  align-items: center;
+}
+
+.m-frac .m-frac {
+  font-size: 0.86em;
+}
+
+.m-sqrt {
+  display: inline-flex;
+  align-items: stretch;
+  vertical-align: middle;
+  margin: 0 0.08em;
+}
+
+.m-sqrt-svg {
+  width: 0.72em;
+  height: auto;
+  flex-shrink: 0;
+  display: block;
+}
+
+.m-sqrt-body {
+  border-top: 1.45px solid currentColor;
+  padding: 0.1em 0.18em 0.02em 0.12em;
+  display: inline-flex;
+  align-items: center;
+}
+
+.m-overbar {
+  display: inline-block;
+  border-top: 1.35px solid currentColor;
+  line-height: 1.04;
+  padding: 0.07em 0.04em 0;
+}
+
+.m-overhat {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: baseline;
+  line-height: 1;
+}
+
+.m-hat-svg {
+  width: 0.62em;
+  height: 0.28em;
+  margin-bottom: -0.02em;
+  display: block;
+}
+
+.m-overhat-body {
+  line-height: 1.05;
+}
+
+.m-bigop-col {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  margin: 0 0.18em;
+  line-height: 1;
+}
+
+.m-bigop-sym {
+  font-size: 1.48em;
+  line-height: 0.96;
+  font-style: normal;
+}
+
+.m-bigop-sym.is-word {
+  font-size: 0.95em;
+  line-height: 1.1;
+}
+
+.m-bigop-sup,
+.m-bigop-sub {
+  font-size: 0.62em;
+  line-height: 1.08;
+  display: inline-flex;
+  align-items: center;
+}
+
+.m-bigop-sup {
+  margin-bottom: 0.06em;
+}
+
+.m-bigop-sub {
+  margin-top: 0.06em;
+}
+
+.m-substack {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.05;
+}
+
+.m-int-wrap {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  margin: 0 0.12em;
+}
+
+.m-int-sym {
+  font-size: 1.75em;
+  line-height: 0.92;
+  font-style: normal;
+}
+
+.m-int-lim {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  height: 1.75em;
+  margin-left: 0.04em;
+  margin-right: 0.12em;
+}
+
+.m-int-sup,
+.m-int-sub {
+  font-size: 0.64em;
+  line-height: 1;
+}
+
+.m-delim-wrap {
+  display: inline-flex;
+  align-items: stretch;
+  vertical-align: middle;
+  margin: 0 0.06em;
+}
+
+.m-delim-svg {
+  width: 0.48em;
+  height: auto;
+  flex-shrink: 0;
+  display: block;
+}
+
+.m-delim-bar {
+  display: inline-block;
+  width: 1.4px;
+  background: currentColor;
+  margin: 0.04em 0.14em;
+  border-radius: 1px;
+}
+
+.m-delim-dbar {
+  display: inline-block;
+  width: 4.5px;
+  border-left: 1.35px solid currentColor;
+  border-right: 1.35px solid currentColor;
+  margin: 0.04em 0.14em;
+}
+
+.m-delim {
+  display: inline-flex;
+  align-items: center;
+  font-style: normal;
+  font-size: 1.35em;
+  font-weight: 300;
+  line-height: 1;
+  margin: 0 0.04em;
+}
+
+.m-delim-inner {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.04em 0.08em;
+}
+
+.m-xarrow {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  margin: 0 0.36em;
+  line-height: 1;
+}
+
+.m-xarrow-lbl {
+  font-size: 0.66em;
+  line-height: 1.1;
+  margin-bottom: 0.04em;
+}
+
+.m-xarrow-bar {
+  font-size: 0.82em;
+  line-height: 0.9;
+  font-style: normal;
+}
+
+@media (max-width: 960px) {
+  .em-formula-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ==================== Empty State ==================== */
 .empty-state {
   text-align: center;
