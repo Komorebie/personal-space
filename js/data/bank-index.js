@@ -64,6 +64,124 @@
     return copy;
   }
 
+  function createChoicePermutation(keys) {
+    const displayKeys = (Array.isArray(keys) && keys.length ? keys : ["A", "B", "C", "D"]).slice();
+    const shuffledOrig = shuffleArray(displayKeys);
+    const dispToOrig = {};
+    const origToDisp = {};
+    displayKeys.forEach((dk, idx) => {
+      const ok = shuffledOrig[idx];
+      dispToOrig[dk] = ok;
+      origToDisp[ok] = dk;
+    });
+    return { displayKeys, dispToOrig, origToDisp };
+  }
+
+  function remapOptionRefs(text, origToDisp, options) {
+    if (!text || !origToDisp) return text;
+    const isMath = !!(options && options.isMath);
+    let s = String(text);
+
+    const tokens = [];
+    const stash = (val) => {
+      const id = tokens.length;
+      tokens.push(val);
+      return `\u0001R${id}\u0001`;
+    };
+
+    const mapGroup = (group) => {
+      if (/^[A-D]{2,4}$/.test(group)) {
+        return group
+          .split("")
+          .map((ch) => origToDisp[ch] || ch)
+          .sort()
+          .join("");
+      }
+      return group.replace(/[A-D]/g, (ch) => origToDisp[ch] || ch);
+    };
+
+    // 1. Explicit selection verbs: 故选 C, 严选 D, 选 ABCD, 只选 AB, 排除 A、B
+    s = s.replace(
+      /(故选|严选|应选|只选|全选|单选|多选|选|排除)(\s*)([A-D]{2,4}(?![A-Za-z0-9_])|[A-D](?:[、,，/和与][A-D])*(?![A-Za-z0-9_]))/g,
+      (_, verb, sp, grp) => stash(verb + sp + mapGroup(grp))
+    );
+
+    // 2. Option letter followed by option-verdict words: D 正确, A 错, B 对, 仅 D 项, C 说的是, A 属于
+    s = s.replace(
+      /(?<![A-Za-z0-9_\u0001])([A-D](?:[、,，/和与][A-D])*)(\s*)(选项|项|正确|错误|错在|错|对|最正确|均正确|都正确|不对|是对|说法|描述|说的是|属于|对应|均错|都错|明显错)/g,
+      (_, grp, sp, tail) => stash(mapGroup(grp) + sp + tail)
+    );
+
+    // 3. Explicit prefix 选项 / 注意 + option letter(s) (guard against math symbols)
+    s = s.replace(
+      /(选项|注意)(\s*)([A-D](?:[、,，/和与][A-D])*)(?![A-Za-z0-9_^²³*=·×+\-/(])/g,
+      (_, pref, sp, grp) => stash(pref + sp + mapGroup(grp))
+    );
+
+    // 4. Parenthetical option tags in non-math (ML/DL) explanations: （B、C）, （D）, ，A）, B（信用审批）
+    if (!isMath) {
+      s = s.replace(
+        /(（)([A-D](?:[、,，/][A-D])*)(）)/g,
+        (_, l, grp, r) => stash(l + mapGroup(grp) + r)
+      );
+      s = s.replace(
+        /(，)(\s*)([A-D](?:[、,，/][A-D])*)(）)/g,
+        (_, comma, sp, grp, r) => stash(comma + sp + mapGroup(grp) + r)
+      );
+      s = s.replace(
+        /(^|[。；！？、，：\s])([A-D])(（[^）\u0001]{2,}）)/g,
+        (_, lead, ch, desc) => lead + stash((origToDisp[ch] || ch) + desc)
+      );
+    }
+
+    let guard = 0;
+    while (s.includes("\u0001R") && guard < 6) {
+      s = s.replace(/\u0001R(\d+)\u0001/g, (_, idx) => tokens[Number(idx)]);
+      guard++;
+    }
+    return s;
+  }
+
+  function shuffleChoiceQuestion(q) {
+    if (!q) return q;
+    const orig = byId.get(q.id) || q;
+    if (orig.type === "judge" || !Array.isArray(orig.options) || orig.options.length <= 2) {
+      const idMap = {};
+      (orig.options || []).forEach((o) => {
+        idMap[o.key] = o.key;
+      });
+      return Object.assign({}, orig, {
+        options: (orig.options || []).map((o) => Object.assign({}, o)),
+        answer: (orig.answer || []).slice(),
+        _origToDisp: idMap,
+        _dispToOrig: idMap
+      });
+    }
+
+    const displayKeys = orig.options.map((o) => o.key);
+    const shuffled = shuffleArray(orig.options);
+    const origToDisp = {};
+    const dispToOrig = {};
+    const newOptions = shuffled.map((opt, idx) => {
+      const dk = displayKeys[idx];
+      origToDisp[opt.key] = dk;
+      dispToOrig[dk] = opt.key;
+      return { key: dk, text: opt.text, origKey: opt.key };
+    });
+
+    const newAnswer = (orig.answer || []).map((k) => origToDisp[k] || k).sort();
+    const isMath = orig.course === "em";
+
+    return Object.assign({}, orig, {
+      options: newOptions,
+      answer: newAnswer,
+      explanation: remapOptionRefs(orig.explanation, origToDisp, { isMath }),
+      mistakeTip: orig.mistakeTip ? remapOptionRefs(orig.mistakeTip, origToDisp, { isMath }) : orig.mistakeTip,
+      _origToDisp: origToDisp,
+      _dispToOrig: dispToOrig
+    });
+  }
+
   function computeStats(questions, storage) {
     const state = storage.getState();
     const total = questions.length;
@@ -235,6 +353,9 @@
     getSupplementQuestions,
     computeStats,
     buildCustomTest,
-    shuffleArray
+    shuffleArray,
+    createChoicePermutation,
+    remapOptionRefs,
+    shuffleChoiceQuestion
   };
 })(window);

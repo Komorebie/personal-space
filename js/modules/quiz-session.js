@@ -87,20 +87,25 @@
   function startSession(container, config, app) {
     cleanup();
 
-    const questions = (config.questions || []).slice();
-    if (questions.length === 0) {
+    const rawQuestions = (config.questions || []).slice();
+    if (rawQuestions.length === 0) {
       UI.showToast("当前筛选条件下没有可练习的题目");
       app.exitQuizSession();
       return;
     }
+
+    const questions = rawQuestions.map((q) => Bank.shuffleChoiceQuestion(q));
 
     const restoredRecords = {};
     if (config.restoreHistory && config.mode !== "exam") {
       questions.forEach((q) => {
         const att = Storage.getAttempt(q.id);
         if (att && Array.isArray(att.lastAnswer) && att.lastAnswer.length > 0) {
+          const mappedSel = att.lastAnswer
+            .map((k) => (q._origToDisp && q._origToDisp[k]) || k)
+            .sort();
           restoredRecords[q.id] = {
-            selected: att.lastAnswer.slice(),
+            selected: mappedSel,
             submitted: true,
             isCorrect: !!att.isCorrect
           };
@@ -259,7 +264,8 @@
     }
     const isCorrect = arraysEqual(selected, q.answer);
     activeSession.records[q.id] = { selected, submitted: true, isCorrect };
-    Storage.recordAttempt(q.id, selected, isCorrect);
+    const origSelected = selected.map((k) => (q._dispToOrig && q._dispToOrig[k]) || k).sort();
+    Storage.recordAttempt(q.id, origSelected, isCorrect);
     renderSession(container, app);
     maybeScheduleAutoNext(container, app, isCorrect);
   }
@@ -304,7 +310,8 @@
         isCorrect
       };
       if (sel.length > 0) {
-        Storage.recordAttempt(q.id, sel, isCorrect);
+        const origSel = sel.map((k) => (q._dispToOrig && q._dispToOrig[k]) || k).sort();
+        Storage.recordAttempt(q.id, origSel, isCorrect);
       } else {
         Storage.recordAttempt(q.id, [], false);
       }
@@ -812,12 +819,13 @@
       renderSession(container, app);
     });
 
-    // Redo single question
+    // Redo single question (re-shuffle option order fresh)
     const redoSingleBtn = container.querySelector("#btn-redo-single");
     if (redoSingleBtn) {
       redoSingleBtn.addEventListener("click", () => {
         delete s.records[q.id];
         delete s.draft[q.id];
+        s.questions[s.index] = Bank.shuffleChoiceQuestion(q);
         renderSession(container, app);
       });
     }
@@ -897,6 +905,7 @@
     if (redoBtn) {
       redoBtn.addEventListener("click", () => {
         if (global.confirm("确定清空本轮作答状态，重新刷这一组题吗？")) {
+          s.questions = s.questions.map((item) => Bank.shuffleChoiceQuestion(item));
           s.records = {};
           s.draft = {};
           s.index = 0;

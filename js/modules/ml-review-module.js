@@ -6,8 +6,25 @@
     activeChapter: 1,
     examMode: "selfTest", // "selfTest" | "answerKey"
     notesExpandedExamples: {}, // { [chNum_exIdx]: true }
-    examRevealed: {} // { [examId]: { choice_0: true, fill_0: true, code: true, calc_0: true } }
+    examRevealed: {}, // { [examId]: { choice_0: true, fill_0: true, code: true, calc_0: true } }
+    examChoicePerms: {} // { [examId]: Array<{ displayKeys, dispToOrig, origToDisp }> }
   };
+
+  function getExamChoicePerms(exam, forceRefresh) {
+    if (forceRefresh || !reviewState.examChoicePerms[exam.id]) {
+      const Bank = global.QuizBank;
+      reviewState.examChoicePerms[exam.id] = exam.choices.map(() =>
+        Bank && typeof Bank.createChoicePermutation === "function"
+          ? Bank.createChoicePermutation(["A", "B", "C", "D"])
+          : {
+              displayKeys: ["A", "B", "C", "D"],
+              dispToOrig: { A: "A", B: "B", C: "C", D: "D" },
+              origToDisp: { A: "A", B: "B", C: "C", D: "D" }
+            }
+      );
+    }
+    return reviewState.examChoicePerms[exam.id];
+  }
 
   function getNotes() {
     const merged = []
@@ -315,6 +332,7 @@
     const rev = getExamRevMap(exam.id);
     const isKeyMode = reviewState.examMode === "answerKey";
     const scores = computeExamScores(exam, prog);
+    const choicePerms = getExamChoicePerms(exam, !!(options && options.fresh));
 
     const paperBarHtml = `
       <div class="ml-chapter-strip card">
@@ -395,9 +413,16 @@
         <div class="ml-choice-list">
           ${exam.choices
             .map((q, idx) => {
+              const perm = choicePerms[idx];
               const picked = prog.choices[idx] || "";
               const revealed = isKeyMode || prog.submitted || !!rev[`choice_${idx}`];
               const isCorrect = picked && picked === q.answer;
+              const dispCorrect = perm.origToDisp[q.answer] || q.answer;
+              const dispPicked = picked ? perm.origToDisp[picked] || picked : "";
+              const mappedExplanation =
+                global.QuizBank && typeof global.QuizBank.remapOptionRefs === "function"
+                  ? global.QuizBank.remapOptionRefs(q.explanation, perm.origToDisp, { isMath: false })
+                  : q.explanation;
               return `
                 <div class="ml-q-item">
                   <div class="ml-q-head">
@@ -415,19 +440,20 @@
                   </div>
 
                   <div class="ml-options-grid">
-                    ${["A", "B", "C", "D"]
-                      .map((optKey) => {
+                    ${perm.displayKeys
+                      .map((dispKey) => {
+                        const origKey = perm.dispToOrig[dispKey];
                         let cls = "ml-opt-btn";
                         if (revealed) {
-                          if (optKey === q.answer) cls += " correct";
-                          else if (picked === optKey && optKey !== q.answer) cls += " wrong";
-                        } else if (picked === optKey) {
+                          if (origKey === q.answer) cls += " correct";
+                          else if (picked === origKey && origKey !== q.answer) cls += " wrong";
+                        } else if (picked === origKey) {
                           cls += " selected";
                         }
                         return `
-                          <button class="${cls}" data-pick-choice="${idx}" data-opt="${optKey}" ${isKeyMode ? "disabled" : ""}>
-                            <span class="ml-opt-key">${optKey}</span>
-                            <span class="ml-opt-text">${UI.formatRichText(q.options[optKey])}</span>
+                          <button class="${cls}" data-pick-choice="${idx}" data-opt="${origKey}" ${isKeyMode ? "disabled" : ""}>
+                            <span class="ml-opt-key">${dispKey}</span>
+                            <span class="ml-opt-text">${UI.formatRichText(q.options[origKey])}</span>
                           </button>
                         `;
                       })
@@ -438,10 +464,10 @@
                     revealed
                       ? `<div class="ml-explain-box ${picked ? (isCorrect ? "ok" : "err") : ""}">
                            <div class="ml-explain-line">
-                             <strong>正确答案：${q.answer}</strong>
-                             ${picked ? (isCorrect ? `<span class="ml-tag-ok">答对 +3 分</span>` : `<span class="ml-tag-err">你选了 ${picked}（0 分）</span>`) : ""}
+                             <strong>正确答案：${dispCorrect}</strong>
+                             ${picked ? (isCorrect ? `<span class="ml-tag-ok">答对 +3 分</span>` : `<span class="ml-tag-err">你选了 ${dispPicked}（0 分）</span>`) : ""}
                            </div>
-                           <p>${UI.formatRichText(q.explanation)}</p>
+                           <p>${UI.formatRichText(mappedExplanation)}</p>
                          </div>`
                       : ""
                   }
@@ -714,14 +740,15 @@
   }
 
   function bindExamEvents(container, app, exam, options) {
-    const rerender = () => renderExam(container, app, options);
+    const stableOpts = Object.assign({}, options || {}, { fresh: false });
+    const rerender = () => renderExam(container, app, stableOpts);
     const rev = getExamRevMap(exam.id);
 
-    // Paper chapter switcher
+    // Paper chapter switcher (re-shuffle options for newly opened paper)
     container.querySelectorAll("[data-exam-ch]").forEach((btn) => {
       btn.addEventListener("click", () => {
         reviewState.activeChapter = Number(btn.getAttribute("data-exam-ch"));
-        rerender();
+        renderExam(container, app, Object.assign({}, stableOpts, { fresh: true }));
       });
     });
 
@@ -767,11 +794,12 @@
       });
     }
 
-    // Reset current paper
+    // Reset current paper (re-shuffle option order fresh)
     container.querySelector("#btn-reset-ml-exam").addEventListener("click", () => {
       if (global.confirm(`确定清空「${exam.shortTitle}模拟卷」的所有作答与自评记录吗？`)) {
         Storage.resetMlExamProgress(exam.id);
         reviewState.examRevealed[exam.id] = {};
+        delete reviewState.examChoicePerms[exam.id];
         UI.showToast("已重置本套模拟卷");
         rerender();
       }

@@ -6,10 +6,27 @@
     activePaperId: "em-paper-2025a",
     paperMode: "selfTest", // "selfTest" | "answerKey"
     paperRevealed: {}, // { [paperId]: { choice_0: true, fill_0: true, calc_0: true } }
+    paperChoicePerms: {}, // { [paperId]: Array<{ displayKeys, dispToOrig, origToDisp }> }
     topicPillar: "全部", // "全部" | "矩阵论" | "数值分析" | "数理统计"
     topicOnlyUnmastered: false,
     syllabusPillar: "全部" // "全部" | "矩阵论" | "数值分析" | "数理统计"
   };
+
+  function getPaperChoicePerms(paper, forceRefresh) {
+    if (forceRefresh || !emState.paperChoicePerms[paper.id]) {
+      const Bank = global.QuizBank;
+      emState.paperChoicePerms[paper.id] = (paper.choices || []).map(() =>
+        Bank && typeof Bank.createChoicePermutation === "function"
+          ? Bank.createChoicePermutation(["A", "B", "C", "D"])
+          : {
+              displayKeys: ["A", "B", "C", "D"],
+              dispToOrig: { A: "A", B: "B", C: "C", D: "D" },
+              origToDisp: { A: "A", B: "B", C: "C", D: "D" }
+            }
+      );
+    }
+    return emState.paperChoicePerms[paper.id];
+  }
 
   function getPapers() {
     return (global.EM_EXAM_PAPERS || []).slice();
@@ -144,6 +161,7 @@
     const rev = getRevMap(paper.id);
     const isKey = emState.paperMode === "answerKey";
     const sc = computePaperScores(paper, prog);
+    const choicePerms = getPaperChoicePerms(paper, !!(options && options.fresh));
 
     const selectorHtml = `
       <div class="em-paper-strip card">
@@ -230,9 +248,16 @@
             <div class="ml-choice-list">
               ${paper.choices
                 .map((q, idx) => {
+                  const perm = choicePerms[idx];
                   const picked = prog.choices[idx] || "";
                   const revealed = isKey || prog.submitted || !!rev[`choice_${idx}`];
                   const ok = picked && picked === q.answer;
+                  const dispCorrect = perm.origToDisp[q.answer] || q.answer;
+                  const dispPicked = picked ? perm.origToDisp[picked] || picked : "";
+                  const mappedExplanation =
+                    global.QuizBank && typeof global.QuizBank.remapOptionRefs === "function"
+                      ? global.QuizBank.remapOptionRefs(q.explanation, perm.origToDisp, { isMath: true })
+                      : q.explanation;
                   return `
                     <div class="ml-q-item">
                       <div class="ml-q-head">
@@ -249,19 +274,20 @@
                         }
                       </div>
                       <div class="ml-options-grid">
-                        ${["A", "B", "C", "D"]
-                          .map((k) => {
+                        ${perm.displayKeys
+                          .map((dispKey) => {
+                            const origKey = perm.dispToOrig[dispKey];
                             let cls = "ml-opt-btn";
                             if (revealed) {
-                              if (k === q.answer) cls += " correct";
-                              else if (picked === k && k !== q.answer) cls += " wrong";
-                            } else if (picked === k) {
+                              if (origKey === q.answer) cls += " correct";
+                              else if (picked === origKey && origKey !== q.answer) cls += " wrong";
+                            } else if (picked === origKey) {
                               cls += " selected";
                             }
                             return `
-                              <button class="${cls}" data-em-pick-choice="${idx}" data-opt="${k}" ${isKey ? "disabled" : ""}>
-                                <span class="ml-opt-key">${k}</span>
-                                <span class="ml-opt-text">${UI.formatMathText(q.options[k])}</span>
+                              <button class="${cls}" data-em-pick-choice="${idx}" data-opt="${origKey}" ${isKey ? "disabled" : ""}>
+                                <span class="ml-opt-key">${dispKey}</span>
+                                <span class="ml-opt-text">${UI.formatMathText(q.options[origKey])}</span>
                               </button>
                             `;
                           })
@@ -271,10 +297,10 @@
                         revealed
                           ? `<div class="ml-explain-box ${picked ? (ok ? "ok" : "err") : ""}">
                                <div class="ml-explain-line">
-                                 <strong>正确答案：${q.answer}</strong>
-                                 ${picked ? (ok ? `<span class="ml-tag-ok">答对 +${q.score || 3} 分</span>` : `<span class="ml-tag-err">你选了 ${picked}（0 分）</span>`) : ""}
+                                 <strong>正确答案：${dispCorrect}</strong>
+                                 ${picked ? (ok ? `<span class="ml-tag-ok">答对 +${q.score || 3} 分</span>` : `<span class="ml-tag-err">你选了 ${dispPicked}（0 分）</span>`) : ""}
                                </div>
-                               <p>${UI.formatMathText(q.explanation)}</p>
+                               <p>${UI.formatMathText(mappedExplanation)}</p>
                              </div>`
                           : ""
                       }
@@ -456,13 +482,14 @@
   }
 
   function bindPaperEvents(container, app, paper, options) {
-    const rerender = () => renderPapers(container, app, options);
+    const stableOpts = Object.assign({}, options || {}, { fresh: false });
+    const rerender = () => renderPapers(container, app, stableOpts);
     const rev = getRevMap(paper.id);
 
     container.querySelectorAll("[data-em-paper]").forEach((btn) => {
       btn.addEventListener("click", () => {
         emState.activePaperId = btn.getAttribute("data-em-paper");
-        rerender();
+        renderPapers(container, app, Object.assign({}, stableOpts, { fresh: true }));
       });
     });
 
@@ -501,6 +528,7 @@
       if (global.confirm(`确定清空「${paper.shortTitle}」的所有作答与自评记录吗？`)) {
         Storage.resetEmExamProgress(paper.id);
         emState.paperRevealed[paper.id] = {};
+        delete emState.paperChoicePerms[paper.id];
         UI.showToast("已重置本套试卷");
         rerender();
       }

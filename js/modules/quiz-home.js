@@ -171,6 +171,7 @@
       container.innerHTML = `${headerHtml}<div id="ml-review-subcontainer"></div>`;
       bindTopSwitchers(container, app);
       global.MLReviewModule.renderExam(container.querySelector("#ml-review-subcontainer"), app, {
+        fresh: true,
         onSwitchToNotes: (chNum) => {
           dashboardState.mlSubModule = "notes";
           global.MLReviewModule.setActiveChapter(chNum);
@@ -184,7 +185,7 @@
     if (isEmPapersSub && global.EMModule) {
       container.innerHTML = `${headerHtml}<div id="em-subcontainer"></div>`;
       bindTopSwitchers(container, app);
-      global.EMModule.renderPapers(container.querySelector("#em-subcontainer"), app);
+      global.EMModule.renderPapers(container.querySelector("#em-subcontainer"), app, { fresh: true });
       return;
     }
 
