@@ -22,7 +22,7 @@
         { key: "D", text: "模型训练所需的时间。" }
       ],
       answer: ["B"],
-      explanation: "概念精准辨析（高频易混题！）：① 损失函数（Loss Function）L(ŷ⁽ⁱ⁾, y⁽ⁱ⁾) 定义在单个训练样本上，度量单个样本的预测值与真实值之间的误差（B 对）；② 代价函数（Cost Function）J(w) 定义在整个训练集上，是所有样本损失函数的平均值（A 对应代价函数）；③ 目标函数（Objective Function）通常指“代价函数 + 正则化项”。",
+      explanation: "概念精准辨析（高频易混题！）：① 损失函数（Loss Function）$L(\\hat{y}^{(i)}, y^{(i)})$ 定义在单个训练样本上，度量单个样本的预测值与真实值之间的误差（B 对）；② 代价函数（Cost Function）$J(w)$ 定义在整个训练集上，是所有样本损失函数的平均值（A 对应代价函数）；③ 目标函数（Objective Function）通常指“代价函数 + 正则化项”。",
       originalMistake: false
     },
     {
@@ -66,7 +66,7 @@
         { key: "D", text: "解决欠拟合问题" }
       ],
       answer: ["C"],
-      explanation: "正则化通过在代价函数中加入参数惩罚项（如 L1 范数或 L2 范数），限制模型权重过大、降低模型复杂度，核心目的是抑制过拟合、提升泛化能力（C 对）。正则化反而通常会略微增加训练误差（B 错），也不会解决欠拟合（D 错）。",
+      explanation: "正则化通过在代价函数中加入参数惩罚项（如 $L_1$ 范数或 $L_2$ 范数），限制模型权重过大、降低模型复杂度，核心目的是抑制过拟合、提升泛化能力（C 对）。正则化反而通常会略微增加训练误差（B 错），也不会解决欠拟合（D 错）。",
       originalMistake: false
     },
     {
@@ -80,7 +80,7 @@
       type: "single",
       knowledgeGroup: "梯度下降与正规方程",
       topic: "梯度下降法",
-      stem: "线性回归的代价函数 J(w) 是一个凸函数，这在优化上有什么重要意义？",
+      stem: "线性回归的代价函数 $J(w)$ 是一个凸函数，这在优化上有什么重要意义？",
       options: [
         { key: "A", text: "只能使用正规方程法求解。" },
         { key: "B", text: "它有多个局部最小值。" },
@@ -102,7 +102,7 @@
       type: "single",
       knowledgeGroup: "梯度下降与正规方程",
       topic: "梯度下降法",
-      stem: "如果梯度下降法中的学习率 α 设置得过大，最可能导致什么后果？",
+      stem: "如果梯度下降法中的学习率 $\\alpha$ 设置得过大，最可能导致什么后果？",
       options: [
         { key: "A", text: "代价函数可能无法收敛甚至发散" },
         { key: "B", text: "模型过拟合" },
@@ -110,7 +110,7 @@
         { key: "D", text: "陷入局部最小值" }
       ],
       answer: ["A"],
-      explanation: "学习率 α 控制每次迭代沿负梯度方向移动的步长。若 α 过大，参数会直接“跨过”极小值点并在两侧剧烈震荡，甚至越跳越远导致代价函数无法收敛甚至发散（A 对）。若 α 过小，则会导致收敛速度过慢（见第 20 题）。",
+      explanation: "学习率 $\\alpha$ 控制每次迭代沿负梯度方向移动的步长。若 $\\alpha$ 过大，参数会直接“跨过”极小值点并在两侧剧烈震荡，甚至越跳越远导致代价函数无法收敛甚至发散（A 对）。若 $\\alpha$ 过小，则会导致收敛速度过慢（见第 20 题）。",
       originalMistake: false
     },
     {
@@ -129,10 +129,10 @@
         { key: "A", text: "所有样本" },
         { key: "B", text: "随机数量的样本" },
         { key: "C", text: "1 个样本" },
-        { key: "D", text: "1 到 N 之间的一个子集" }
+        { key: "D", text: "1 到 $N$ 之间的一个子集" }
       ],
       answer: ["A"],
-      explanation: "三大梯度下降变体对比：① 批量梯度下降（BGD）：每次更新使用全部训练样本（A 对），方向准确但单步计算慢；② 随机梯度下降（SGD）：每次仅用 1 个样本（C），更新快但震荡明显；③ 小批量梯度下降（MBGD）：每次用 1 到 N 之间的一个小批次子集（D），兼顾速度与稳定性，是深度学习最常用方式。",
+      explanation: "三大梯度下降变体对比：① 批量梯度下降（BGD）：每次更新使用全部训练样本（A 对），方向准确但单步计算慢；② 随机梯度下降（SGD）：每次仅用 1 个样本（C），更新快但震荡明显；③ 小批量梯度下降（MBGD）：每次用 1 到 $N$ 之间的一个小批次子集（D），兼顾速度与稳定性，是深度学习最常用方式。",
       originalMistake: false
     },
     {
@@ -148,13 +148,13 @@
       topic: "正规方程与梯度下降对比",
       stem: "在什么情况下，你更倾向于使用梯度下降法而不是正规方程法？",
       options: [
-        { key: "A", text: "特征数量 n 很大时" },
-        { key: "B", text: "样本数量 N 很小时" },
-        { key: "C", text: "特征数量 n 很小时" },
+        { key: "A", text: "特征数量 $n$ 很大时" },
+        { key: "B", text: "样本数量 $N$ 很小时" },
+        { key: "C", text: "特征数量 $n$ 很小时" },
         { key: "D", text: "不想调整任何超参数时" }
       ],
       answer: ["A"],
-      explanation: "正规方程法 θ = (XᵀX)⁻¹Xᵀy 需要对 n×n 矩阵求逆，时间复杂度约为 O(n³)。当特征数量 n 很大（如 n > 10⁴）时，矩阵求逆计算量和内存开销极大，此时应优先选用线性复杂度扩展良好的梯度下降法（A 对）。当 n 很小时，正规方程法一步到位、无需调学习率，反而更方便。",
+      explanation: "正规方程法 $\\theta = (X^{\\mathrm{T}}X)^{-1}X^{\\mathrm{T}}y$ 需要对 $n \\times n$ 矩阵求逆，时间复杂度约为 $O(n^3)$。当特征数量 $n$ 很大（如 $n > 10^4$）时，矩阵求逆计算量和内存开销极大，此时应优先选用线性复杂度扩展良好的梯度下降法（A 对）。当 $n$ 很小时，正规方程法一步到位、无需调学习率，反而更方便。",
       originalMistake: false
     },
     {
@@ -212,15 +212,15 @@
       type: "single",
       knowledgeGroup: "正则化（Ridge 与 Lasso）",
       topic: "正则化（Ridge / Lasso）",
-      stem: "Lasso 回归（L1 正则）与 Ridge 回归（L2 正则）的一个关键区别是什么？",
+      stem: "Lasso 回归（$L_1$ 正则）与 Ridge 回归（$L_2$ 正则）的一个关键区别是什么？",
       options: [
-        { key: "A", text: "L2 倾向于将不重要特征的权重变为零，而 L1 倾向于使权重变小但不为零" },
-        { key: "B", text: "L1 对学习率不敏感，L2 对学习率敏感" },
-        { key: "C", text: "L1 倾向于将不重要特征的权重变为零，而 L2 倾向于使权重变小但不为零" },
-        { key: "D", text: "L1 只能用于分类，L2 只能用于回归" }
+        { key: "A", text: "$L_2$ 倾向于将不重要特征的权重变为零，而 $L_1$ 倾向于使权重变小但不为零" },
+        { key: "B", text: "$L_1$ 对学习率不敏感，$L_2$ 对学习率敏感" },
+        { key: "C", text: "$L_1$ 倾向于将不重要特征的权重变为零，而 $L_2$ 倾向于使权重变小但不为零" },
+        { key: "D", text: "$L_1$ 只能用于分类，$L_2$ 只能用于回归" }
       ],
       answer: ["C"],
-      explanation: "必考对比！从几何上看，L1 正则约束域是带尖角的菱形/多面体，等高线极易在坐标轴顶点处相切，因此 Lasso（L1）倾向于产生稀疏解（将不重要特征权重精确压为 0，兼具自动特征选择作用）；L2 正则约束域是光滑球面，因此 Ridge（L2）倾向于让权重整体缩小但一般不为 0（C 对）。",
+      explanation: "必考对比！从几何上看，$L_1$ 正则约束域是带尖角的菱形/多面体，等高线极易在坐标轴顶点处相切，因此 Lasso（$L_1$）倾向于产生稀疏解（将不重要特征权重精确压为 0，兼具自动特征选择作用）；$L_2$ 正则约束域是光滑球面，因此 Ridge（$L_2$）倾向于让权重整体缩小但一般不为 0（C 对）。",
       originalMistake: false
     },
     {
@@ -286,7 +286,7 @@
         { key: "D", text: "因为不缩放数据，正规方程法无法求解" }
       ],
       answer: ["C"],
-      explanation: "Ridge（α∑wᵢ²）和 Lasso（α∑|wᵢ|）对所有权重 wᵢ 施加统一力度的惩罚。若某特征量纲极小（如以毫米而非千米计），它需要较大的权重 wᵢ 才能产生相同预测贡献，从而被正则化项不公平地过度惩罚！因此正则化项对特征尺度非常敏感，建模前必须先标准化（C 对）。",
+      explanation: "Ridge（$\\alpha\\sum w_i^2$）和 Lasso（$\\alpha\\sum |w_i|$）对所有权重 $w_i$ 施加统一力度的惩罚。若某特征量纲极小（如以毫米而非千米计），它需要较大的权重 $w_i$ 才能产生相同预测贡献，从而被正则化项不公平地过度惩罚！因此正则化项对特征尺度非常敏感，建模前必须先标准化（C 对）。",
       originalMistake: false
     },
     {
@@ -300,15 +300,15 @@
       type: "single",
       knowledgeGroup: "梯度下降与正规方程",
       topic: "梯度下降法",
-      stem: "在梯度下降法的更新规则 wⱼ = wⱼ - α (∂/∂wⱼ) J(w) 中，“同步更新”的含义是？",
+      stem: "在梯度下降法的更新规则 $w_j = w_j - \\alpha \\frac{\\partial}{\\partial w_j} J(w)$ 中，“同步更新”的含义是？",
       options: [
-        { key: "A", text: "所有 wⱼ 必须使用相同的学习率 α" },
-        { key: "B", text: "每计算一个 wⱼ，就立刻用它来计算下一个 wⱼ₊₁" },
-        { key: "C", text: "在计算所有 wⱼ 的新值时，都必须使用上一轮的 w 值" },
-        { key: "D", text: "必须使用多线程并行计算所有 wⱼ" }
+        { key: "A", text: "所有 $w_j$ 必须使用相同的学习率 $\\alpha$" },
+        { key: "B", text: "每计算一个 $w_j$，就立刻用它来计算下一个 $w_{j+1}$" },
+        { key: "C", text: "在计算所有 $w_j$ 的新值时，都必须使用上一轮的 $w$ 值" },
+        { key: "D", text: "必须使用多线程并行计算所有 $w_j$" }
       ],
       answer: ["C"],
-      explanation: "同步更新（Simultaneous Update）要求：先用当前这一轮（上一轮）的完整参数向量 w 计算出所有维度的偏导数和新值 tempⱼ，最后再一次性同时赋值给所有 wⱼ（C 对）。若算完一个 wⱼ 就立刻代入算下一个 wⱼ₊₁（B），属于“异步更新”，会导致偏导数并非同一点处的真实梯度。",
+      explanation: "同步更新（Simultaneous Update）要求：先用当前这一轮（上一轮）的完整参数向量 $w$ 计算出所有维度的偏导数和新值 $\\mathrm{temp}_j$，最后再一次性同时赋值给所有 $w_j$（C 对）。若算完一个 $w_j$ 就立刻代入算下一个 $w_{j+1}$（B），属于“异步更新”，会导致偏导数并非同一点处的真实梯度。",
       originalMistake: false
     },
     {
@@ -322,15 +322,15 @@
       type: "single",
       knowledgeGroup: "正则化（Ridge 与 Lasso）",
       topic: "正则化（Ridge / Lasso）",
-      stem: "在 Ridge 回归的闭式解 θ* = (XᵀX + αA)⁻¹Xᵀy 中，α 的值越大，会导致什么结果？",
+      stem: "在 Ridge 回归的闭式解 $\\theta^* = (X^{\\mathrm{T}}X + \\alpha A)^{-1}X^{\\mathrm{T}}y$ 中，$\\alpha$ 的值越大，会导致什么结果？",
       options: [
-        { key: "A", text: "模型权重 θ* 的值趋向于更小（趋向于 0）" },
-        { key: "B", text: "模型权重 θ* 的值趋向于更大" },
+        { key: "A", text: "模型权重 $\\theta^*$ 的值趋向于更小（趋向于 $0$）" },
+        { key: "B", text: "模型权重 $\\theta^*$ 的值趋向于更大" },
         { key: "C", text: "模型越接近于普通最小二乘法（无正则化）" },
         { key: "D", text: "模型会变成 Lasso 回归" }
       ],
       answer: ["A"],
-      explanation: "α 是 L2 正则化强度超参数（A 为左上角为 0 的单位阵，不惩罚截距项）。当 α 越大时，对权重的惩罚越重，矩阵求逆项 (XᵀX + αA)⁻¹ 的元素越小，导致权重向量 θ* 整体趋向于 0（模型更平滑、方差减小、偏差增大，A 对）。当 α = 0 时才退化为普通最小二乘法（C 错）。",
+      explanation: "$\\alpha$ 是 $L_2$ 正则化强度超参数（$A$ 为左上角为 0 的单位阵，不惩罚截距项）。当 $\\alpha$ 越大时，对权重的惩罚越重，矩阵求逆项 $(X^{\\mathrm{T}}X + \\alpha A)^{-1}$ 的元素越小，导致权重向量 $\\theta^*$ 整体趋向于 $0$（模型更平滑、方差减小、偏差增大，A 对）。当 $\\alpha = 0$ 时才退化为普通最小二乘法（C 错）。",
       originalMistake: false
     },
     {
@@ -352,7 +352,7 @@
         { key: "D", text: "模型训练速度非常快" }
       ],
       answer: ["C"],
-      explanation: "在机器学习与优化中，稀疏解（Sparse Solution）指参数向量中有大量元素精确等于 0（C 对），从而自动剔除了冗余/不重要特征，实现特征选择并提高模型可解释性。A 描述的是 L2 正则（Ridge）的效果。",
+      explanation: "在机器学习与优化中，稀疏解（Sparse Solution）指参数向量中有大量元素精确等于 0（C 对），从而自动剔除了冗余/不重要特征，实现特征选择并提高模型可解释性。A 描述的是 $L_2$ 正则（Ridge）的效果。",
       originalMistake: false
     },
     {
@@ -371,10 +371,10 @@
         { key: "A", text: "MAE" },
         { key: "B", text: "MSE" },
         { key: "C", text: "两者受影响程度相同" },
-        { key: "D", text: "R²" }
+        { key: "D", text: "$R^2$" }
       ],
       answer: ["B"],
-      explanation: "MAE = (1/m)∑|yᵢ - ŷᵢ| 按误差的一次方线性累加；MSE = (1/m)∑(yᵢ - ŷᵢ)² 对误差取平方。若某异常点误差为 100，在 MAE 中贡献 100，在 MSE 中则会被平方放大为 10000！因此 MSE 对极端异常值更敏感、受影响更大（B 对）。",
+      explanation: "$\\mathrm{MAE} = \\frac{1}{m}\\sum |y_i - \\hat{y}_i|$ 按误差的一次方线性累加；$\\mathrm{MSE} = \\frac{1}{m}\\sum (y_i - \\hat{y}_i)^2$ 对误差取平方。若某异常点误差为 100，在 MAE 中贡献 100，在 MSE 中则会被平方放大为 10000！因此 MSE 对极端异常值更敏感、受影响更大（B 对）。",
       originalMistake: false
     },
     {
@@ -410,7 +410,7 @@
       type: "single",
       knowledgeGroup: "梯度下降与正规方程",
       topic: "梯度下降法",
-      stem: "在梯度下降法中，更新规则 wⱼ = wⱼ - α (∂/∂wⱼ) J(w) 中的 α 代表什么？",
+      stem: "在梯度下降法中，更新规则 $w_j = w_j - \\alpha \\frac{\\partial}{\\partial w_j} J(w)$ 中的 $\\alpha$ 代表什么？",
       options: [
         { key: "A", text: "学习率" },
         { key: "B", text: "梯度的方向" },
@@ -418,7 +418,7 @@
         { key: "D", text: "样本数量" }
       ],
       answer: ["A"],
-      explanation: "公式中 α 代表学习率（Learning Rate / 步长）（A 对），决定参数每次沿负梯度方向更新的幅度；(∂/∂wⱼ)J(w) 是代价函数对参数 wⱼ 的偏导数（梯度分量）。",
+      explanation: "公式中 $\\alpha$ 代表学习率（Learning Rate / 步长）（A 对），决定参数每次沿负梯度方向更新的幅度；$\\frac{\\partial}{\\partial w_j} J(w)$ 是代价函数对参数 $w_j$ 的偏导数（梯度分量）。",
       originalMistake: false
     },
     {
@@ -432,7 +432,7 @@
       type: "single",
       knowledgeGroup: "梯度下降与正规方程",
       topic: "梯度下降法",
-      stem: "如果梯度下降法中的学习率 α 设置得过小，最可能导致什么后果？",
+      stem: "如果梯度下降法中的学习率 $\\alpha$ 设置得过小，最可能导致什么后果？",
       options: [
         { key: "A", text: "模型欠拟合" },
         { key: "B", text: "计算梯度时出错" },
@@ -440,7 +440,7 @@
         { key: "D", text: "收敛速度过慢" }
       ],
       answer: ["D"],
-      explanation: "学习率 α 过小时，每一步参数只挪动极其微小的一点，导致需要极多迭代次数才能逼近最优点，表现为收敛速度过慢（D 对）。（对比第 5 题：α 过大 → 震荡/发散；α 过小 → 收敛过慢。）",
+      explanation: "学习率 $\\alpha$ 过小时，每一步参数只挪动极其微小的一点，导致需要极多迭代次数才能逼近最优点，表现为收敛速度过慢（D 对）。（对比第 5 题：$\\alpha$ 过大 → 震荡/发散；$\\alpha$ 过小 → 收敛过慢。）",
       originalMistake: false
     },
 
@@ -464,7 +464,7 @@
         { key: "D", text: "线性回归模型" }
       ],
       answer: ["A"],
-      explanation: "感知机（Perceptron）是最经典的二类分类线性判别模型（A 对），输入为特征向量 x ∈ Rⁿ，输出为类别 y ∈ {+1, -1}，是支持向量机与神经网络的基础。",
+      explanation: "感知机（Perceptron）是最经典的二类分类线性判别模型（A 对），输入为特征向量 $x \\in \\mathbb{R}^n$，输出为类别 $y \\in \\{+1, -1\\}$，是支持向量机与神经网络的基础。",
       originalMistake: false
     },
     {
@@ -478,15 +478,15 @@
       type: "single",
       knowledgeGroup: "感知机模型与线性可分",
       topic: "感知机模型",
-      stem: "感知机模型的输出变量 y 的取值集合是什么？",
+      stem: "感知机模型的输出变量 $y$ 的取值集合是什么？",
       options: [
-        { key: "A", text: "{0, 1}" },
+        { key: "A", text: "$\\{0, 1\\}$" },
         { key: "B", text: "任意实数" },
-        { key: "C", text: "{+1, -1}" },
-        { key: "D", text: "[0, 1] 区间内的概率值" }
+        { key: "C", text: "$\\{+1, -1\\}$" },
+        { key: "D", text: "$[0, 1]$ 区间内的概率值" }
       ],
       answer: ["C"],
-      explanation: "感知机使用符号函数 sign(w·x + b) 输出类别，标准取值集合为 {+1, -1}（C 对）。【对比记忆】逻辑回归的标签通常记为 {0, 1}，输出为 [0, 1] 区间内的概率值；感知机和 SVM 的二分类标记为 {+1, -1}。",
+      explanation: "感知机使用符号函数 $\\operatorname{sign}(w \\cdot x + b)$ 输出类别，标准取值集合为 $\\{+1, -1\\}$（C 对）。【对比记忆】逻辑回归的标签通常记为 $\\{0, 1\\}$，输出为 $[0, 1]$ 区间内的概率值；感知机和 SVM 的二分类标记为 $\\{+1, -1\\}$。",
       originalMistake: false
     },
     {
@@ -500,7 +500,7 @@
       type: "single",
       knowledgeGroup: "感知机模型与线性可分",
       topic: "感知机模型",
-      stem: "感知机模型 f(x) = sign(w·x + b) 在几何上对应于特征空间中的什么？",
+      stem: "感知机模型 $f(x) = \\operatorname{sign}(w \\cdot x + b)$ 在几何上对应于特征空间中的什么？",
       options: [
         { key: "A", text: "一个球体" },
         { key: "B", text: "一个数据点" },
@@ -508,7 +508,7 @@
         { key: "D", text: "一个曲面" }
       ],
       answer: ["C"],
-      explanation: "线性方程 w·x + b = 0 在 n 维特征空间中定义了一个分离超平面 S（C 对），其中 w 是超平面的法向量，b 是截距。该超平面将特征空间划分为正、负两个半空间，分别对应输出 +1 和 -1。",
+      explanation: "线性方程 $w \\cdot x + b = 0$ 在 $n$ 维特征空间中定义了一个分离超平面 $S$（C 对），其中 $w$ 是超平面的法向量，$b$ 是截距。该超平面将特征空间划分为正、负两个半空间，分别对应输出 $+1$ 和 $-1$。",
       originalMistake: false
     },
     {
@@ -530,7 +530,7 @@
         { key: "D", text: "数据集中的正实例点和负实例点数量相等" }
       ],
       answer: ["B"],
-      explanation: "若存在某个超平面 S: w·x + b = 0，能将数据集的正实例点（yᵢ = +1）和负实例点（yᵢ = -1）完全正确地划分到超平面的两侧（即对所有样本满足 yᵢ(w·xᵢ + b) > 0），则称该数据集线性可分（B 对）。",
+      explanation: "若存在某个超平面 $S: w \\cdot x + b = 0$，能将数据集的正实例点（$y_i = +1$）和负实例点（$y_i = -1$）完全正确地划分到超平面的两侧（即对所有样本满足 $y_i(w \\cdot x_i + b) > 0$），则称该数据集线性可分（B 对）。",
       originalMistake: false
     },
     {
@@ -544,15 +544,15 @@
       type: "single",
       knowledgeGroup: "感知机模型与线性可分",
       topic: "感知机与线性可分",
-      stem: "对于一个误分类点 (xᵢ, yᵢ)，以下哪个不等式成立？",
+      stem: "对于一个误分类点 $(x_i, y_i)$，以下哪个不等式成立？",
       options: [
-        { key: "A", text: "w·xᵢ + b = 0" },
-        { key: "B", text: "yᵢ(w·xᵢ + b) > 0" },
-        { key: "C", text: "yᵢ(w·xᵢ + b) ≤ 0" },
-        { key: "D", text: "yᵢ > 0" }
+        { key: "A", text: "$w \\cdot x_i + b = 0$" },
+        { key: "B", text: "$y_i(w \\cdot x_i + b) > 0$" },
+        { key: "C", text: "$y_i(w \\cdot x_i + b) \\le 0$" },
+        { key: "D", text: "$y_i > 0$" }
       ],
       answer: ["C"],
-      explanation: "正类 yᵢ = +1 时若被误判（或落在超平面上），有 w·xᵢ + b ≤ 0；负类 yᵢ = -1 时若被误判，有 w·xᵢ + b ≥ 0。两者合并统一表示为 yᵢ(w·xᵢ + b) ≤ 0（C 对）。正确分类点则严格满足 yᵢ(w·xᵢ + b) > 0（B）。",
+      explanation: "正类 $y_i = +1$ 时若被误判（或落在超平面上），有 $w \\cdot x_i + b \\le 0$；负类 $y_i = -1$ 时若被误判，有 $w \\cdot x_i + b \\ge 0$。两者合并统一表示为 $y_i(w \\cdot x_i + b) \\le 0$（C 对）。正确分类点则严格满足 $y_i(w \\cdot x_i + b) > 0$（B）。",
       originalMistake: false
     },
     {
@@ -566,7 +566,7 @@
       type: "single",
       knowledgeGroup: "感知机原始算法与收敛性",
       topic: "感知机与线性可分",
-      stem: "感知机模型的代价函数 L(w, b) 定义为什么？",
+      stem: "感知机模型的代价函数 $L(w, b)$ 定义为什么？",
       options: [
         { key: "A", text: "所有点到超平面的总函数距离" },
         { key: "B", text: "误分类点的个数" },
@@ -574,7 +574,7 @@
         { key: "D", text: "所有点到超平面的总几何距离" }
       ],
       answer: ["C"],
-      explanation: "误分类点个数（0-1 损失，B）不是 w, b 的连续可导函数，不易优化。感知机先考虑误分类点集合 M 到超平面的总几何距离 -(1/‖w‖)∑_{xᵢ∈M} yᵢ(w·xᵢ+b)，舍去常数缩放因子 1/‖w‖ 后，得到误分类点到超平面的总函数距离：L(w, b) = -∑_{xᵢ∈M} yᵢ(w·xᵢ + b)（C 对）。",
+      explanation: "误分类点个数（0-1 损失，B）不是 $w, b$ 的连续可导函数，不易优化。感知机先考虑误分类点集合 $M$ 到超平面的总几何距离 $-\\frac{1}{\\|w\\|}\\sum_{x_i \\in M} y_i(w \\cdot x_i + b)$，舍去常数缩放因子 $\\frac{1}{\\|w\\|}$ 后，得到误分类点到超平面的总函数距离：$L(w, b) = -\\sum_{x_i \\in M} y_i(w \\cdot x_i + b)$（C 对）。",
       originalMistake: false
     },
     {
@@ -596,7 +596,7 @@
         { key: "D", text: "牛顿法" }
       ],
       answer: ["A"],
-      explanation: "感知机原始形式采用随机梯度下降法（SGD）（A 对）：并非一次对所有误分类点求梯度，而是每次随机选取一个误分类点 (xᵢ, yᵢ)，沿该点损失的负梯度方向更新 w 和 b，直至训练集中不再有误分类点。",
+      explanation: "感知机原始形式采用随机梯度下降法（SGD）（A 对）：并非一次对所有误分类点求梯度，而是每次随机选取一个误分类点 $(x_i, y_i)$，沿该点损失的负梯度方向更新 $w$ 和 $b$，直至训练集中不再有误分类点。",
       originalMistake: false
     },
     {
@@ -610,15 +610,15 @@
       type: "single",
       knowledgeGroup: "感知机原始算法与收敛性",
       topic: "感知机模型",
-      stem: "感知机原始算法中，当随机选取到一个误分类点 (xᵢ, yᵢ) 时，参数 w 的更新规则是？",
+      stem: "感知机原始算法中，当随机选取到一个误分类点 $(x_i, y_i)$ 时，参数 $w$ 的更新规则是？",
       options: [
-        { key: "A", text: "w ← w - ηyᵢxᵢ" },
-        { key: "B", text: "w ← w + ηxᵢ" },
-        { key: "C", text: "w ← ηyᵢxᵢ" },
-        { key: "D", text: "w ← w + ηyᵢxᵢ" }
+        { key: "A", text: "$w \\leftarrow w - \\eta y_i x_i$" },
+        { key: "B", text: "$w \\leftarrow w + \\eta x_i$" },
+        { key: "C", text: "$w \\leftarrow \\eta y_i x_i$" },
+        { key: "D", text: "$w \\leftarrow w + \\eta y_i x_i$" }
       ],
       answer: ["D"],
-      explanation: "单个误分类点损失为 L(w, b) = -yᵢ(w·xᵢ + b)，对其求梯度得 ∇_w Lᵢ = -yᵢxᵢ，∇_b Lᵢ = -yᵢ。沿负梯度方向更新（减负即加）：w ← w + ηyᵢxᵢ，b ← b + ηyᵢ（D 对）。",
+      explanation: "单个误分类点损失为 $L(w, b) = -y_i(w \\cdot x_i + b)$，对其求梯度得 ${\\nabla}_w L_i = -y_i x_i$，${\\nabla}_b L_i = -y_i$。沿负梯度方向更新（减负即加）：$w \\leftarrow w + \\eta y_i x_i$，$b \\leftarrow b + \\eta y_i$（D 对）。",
       originalMistake: false
     },
     {
@@ -637,10 +637,10 @@
         { key: "A", text: "解不唯一，但所有解对应的超平面都平行" },
         { key: "B", text: "解不唯一，取决于初值或误分类点的选取顺序" },
         { key: "C", text: "解是唯一的" },
-        { key: "D", text: "解是否唯一取决于学习率 η" }
+        { key: "D", text: "解是否唯一取决于学习率 $\\eta$" }
       ],
       answer: ["B"],
-      explanation: "感知机只要求把训练数据分开即可停止，并不像 SVM 那样追求“最大间隔”。因此在线性可分数据上，分离超平面有无穷多个（解不唯一），具体收敛到哪一个取决于参数初值 (w₀, b₀) 以及迭代中误分类点的选取顺序（B 对）。",
+      explanation: "感知机只要求把训练数据分开即可停止，并不像 SVM 那样追求“最大间隔”。因此在线性可分数据上，分离超平面有无穷多个（解不唯一），具体收敛到哪一个取决于参数初值 $(w_0, b_0)$ 以及迭代中误分类点的选取顺序（B 对）。",
       originalMistake: false
     },
     {
@@ -654,15 +654,15 @@
       type: "single",
       knowledgeGroup: "感知机对偶形式与 Gram 矩阵",
       topic: "感知机学习算法",
-      stem: "感知机学习算法的对偶形式中，模型参数 w 最终可以表示为什么？",
+      stem: "感知机学习算法的对偶形式中，模型参数 $w$ 最终可以表示为什么？",
       options: [
-        { key: "A", text: "所有训练样本 xᵢ 的线性组合" },
-        { key: "B", text: "所有正实例点 (yᵢ = +1) 的和" },
+        { key: "A", text: "所有训练样本 $x_i$ 的线性组合" },
+        { key: "B", text: "所有正实例点 ($y_i = +1$) 的和" },
         { key: "C", text: "一个与训练样本无关的向量" },
-        { key: "D", text: "最后一个误分类样本 xₖ" }
+        { key: "D", text: "最后一个误分类样本 $x_k$" }
       ],
       answer: ["A"],
-      explanation: "从初始值 w₀ = 0, b₀ = 0 出发，若样本 (xᵢ, yᵢ) 共被误分类并更新了 nᵢ 次，则最终参数为 w = ∑_{i=1}^N αᵢyᵢxᵢ，b = ∑_{i=1}^N αᵢyᵢ（其中 αᵢ = nᵢη ≥ 0）。可见 w 是所有训练样本 xᵢ（带标签符号 yᵢ）的线性组合（A 对）。",
+      explanation: "从初始值 $w_0 = 0,\\, b_0 = 0$ 出发，若样本 $(x_i, y_i)$ 共被误分类并更新了 $n_i$ 次，则最终参数为 $w = \\sum_{i=1}^{N} \\alpha_i y_i x_i$，$b = \\sum_{i=1}^{N} \\alpha_i y_i$（其中 $\\alpha_i = n_i\\eta \\ge 0$）。可见 $w$ 是所有训练样本 $x_i$（带标签符号 $y_i$）的线性组合（A 对）。",
       originalMistake: false
     },
     {
@@ -676,15 +676,15 @@
       type: "single",
       knowledgeGroup: "感知机对偶形式与 Gram 矩阵",
       topic: "感知机学习算法",
-      stem: "在对偶形式推导中，αᵢ 被定义为 nᵢη，其中 nᵢ 代表什么？",
+      stem: "在对偶形式推导中，$\\alpha_i$ 被定义为 $n_i\\eta$，其中 $n_i$ 代表什么？",
       options: [
-        { key: "A", text: "训练集的样本总数 N" },
-        { key: "B", text: "样本 xᵢ 的特征维度" },
-        { key: "C", text: "迭代的总轮数 k" },
-        { key: "D", text: "样本 xᵢ 在学习过程中被误分类的总次数" }
+        { key: "A", text: "训练集的样本总数 $N$" },
+        { key: "B", text: "样本 $x_i$ 的特征维度" },
+        { key: "C", text: "迭代的总轮数 $k$" },
+        { key: "D", text: "样本 $x_i$ 在学习过程中被误分类的总次数" }
       ],
       answer: ["D"],
-      explanation: "每当样本 (xᵢ, yᵢ) 被误分类一次，就对 w 累加一次 ηyᵢxᵢ，对 b 累加一次 ηyᵢ。因此 nᵢ 表示样本 xᵢ 在整个训练过程中被误分类（用于更新参数）的总次数，αᵢ = nᵢη ≥ 0（D 对）。",
+      explanation: "每当样本 $(x_i, y_i)$ 被误分类一次，就对 $w$ 累加一次 $\\eta y_i x_i$，对 $b$ 累加一次 $\\eta y_i$。因此 $n_i$ 表示样本 $x_i$ 在整个训练过程中被误分类（用于更新参数）的总次数，$\\alpha_i = n_i\\eta \\ge 0$（D 对）。",
       originalMistake: false
     },
     {
@@ -698,15 +698,15 @@
       type: "single",
       knowledgeGroup: "感知机对偶形式与 Gram 矩阵",
       topic: "感知机学习算法",
-      stem: "在对偶算法中，当发现一个误分类点 (xᵢ, yᵢ) 时，参数 αᵢ 和 b 如何更新？",
+      stem: "在对偶算法中，当发现一个误分类点 $(x_i, y_i)$ 时，参数 $\\alpha_i$ 和 $b$ 如何更新？",
       options: [
-        { key: "A", text: "α ← α + ηyᵢxᵢ, b ← b + ηyᵢ" },
-        { key: "B", text: "αᵢ ← ηnᵢ, b ← ηnyᵢ" },
-        { key: "C", text: "αᵢ ← αᵢ + 1, b ← b + yᵢ" },
-        { key: "D", text: "αᵢ ← αᵢ + η, b ← b + ηyᵢ" }
+        { key: "A", text: "$\\alpha \\leftarrow \\alpha + \\eta y_i x_i,\\; b \\leftarrow b + \\eta y_i$" },
+        { key: "B", text: "$\\alpha_i \\leftarrow \\eta n_i,\\; b \\leftarrow \\eta n y_i$" },
+        { key: "C", text: "$\\alpha_i \\leftarrow \\alpha_i + 1,\\; b \\leftarrow b + y_i$" },
+        { key: "D", text: "$\\alpha_i \\leftarrow \\alpha_i + \\eta,\\; b \\leftarrow b + \\eta y_i$" }
       ],
       answer: ["D"],
-      explanation: "因为 αᵢ = nᵢη，当样本 i 再次被误分类时，误分类次数 nᵢ 增加 1，故 αᵢ ← αᵢ + η，同时 b ← b + ηyᵢ（D 对）。（注：若特别取 η = 1 才会简化为 C，一般形式为 D。）",
+      explanation: "因为 $\\alpha_i = n_i\\eta$，当样本 $i$ 再次被误分类时，误分类次数 $n_i$ 增加 1，故 $\\alpha_i \\leftarrow \\alpha_i + \\eta$，同时 $b \\leftarrow b + \\eta y_i$（D 对）。（注：若特别取 $\\eta = 1$ 才会简化为 C，一般形式为 D。）",
       originalMistake: false
     },
     {
@@ -720,15 +720,15 @@
       type: "single",
       knowledgeGroup: "感知机对偶形式与 Gram 矩阵",
       topic: "感知机学习算法",
-      stem: "感知机对偶算法中提到的 Gram 矩阵 G 是什么？",
+      stem: "感知机对偶算法中提到的 Gram 矩阵 $G$ 是什么？",
       options: [
-        { key: "A", text: "一个 N×N 的矩阵，其中 Gᵢⱼ = yᵢyⱼxᵢ·xⱼ" },
-        { key: "B", text: "一个 N×N 的矩阵，其中 Gᵢⱼ = xᵢ·xⱼ" },
-        { key: "C", text: "一个 N×n 的矩阵，即训练数据本身" },
-        { key: "D", text: "一个对角矩阵，对角线元素为 xᵢ·xᵢ" }
+        { key: "A", text: "一个 $N \\times N$ 的矩阵，其中 $G_{ij} = y_i y_j x_i \\cdot x_j$" },
+        { key: "B", text: "一个 $N \\times N$ 的矩阵，其中 $G_{ij} = x_i \\cdot x_j$" },
+        { key: "C", text: "一个 $N \\times n$ 的矩阵，即训练数据本身" },
+        { key: "D", text: "一个对角矩阵，对角线元素为 $x_i \\cdot x_i$" }
       ],
       answer: ["B"],
-      explanation: "在对偶形式的判别条件 yᵢ(∑_{j=1}^N αⱼyⱼ(xⱼ·xᵢ) + b) ≤ 0 中，训练实例仅以两两内积 xᵢ·xⱼ 的形式出现。将这些内积预先计算存成的 N×N 对称矩阵 G = [xᵢ·xⱼ]_{N×N} 称为 Gram 矩阵（B 对）。",
+      explanation: "在对偶形式的判别条件 $y_i\\left(\\sum_{j=1}^{N} \\alpha_j y_j (x_j \\cdot x_i) + b\\right) \\le 0$ 中，训练实例仅以两两内积 $x_i \\cdot x_j$ 的形式出现。将这些内积预先计算存成的 $N \\times N$ 对称矩阵 $G = [x_i \\cdot x_j]_{N \\times N}$ 称为 Gram 矩阵（B 对）。",
       originalMistake: false
     },
     {
@@ -769,7 +769,7 @@
         { key: "A", text: "算法会返回一个随机的超平面" },
         { key: "B", text: "算法会停止，并报告数据线性不可分" },
         { key: "C", text: "算法会无限循环（震荡），永远不会终止" },
-        { key: "D", text: "算法的 w 和 b 会发散到无穷大" }
+        { key: "D", text: "算法的 $w$ 和 $b$ 会发散到无穷大" }
       ],
       answer: ["C"],
       explanation: "根据 Novikoff 收敛性定理：当且仅当训练集线性可分时，感知机学习算法才保证在有限步内收敛。若数据集线性不可分，总存在误分类点，参数更新将永无止境地无限循环（震荡）下去，不会自行终止（C 对）。",
@@ -794,7 +794,7 @@
         { key: "D", text: "计算 Gram 矩阵" }
       ],
       answer: ["B"],
-      explanation: "口袋算法（Pocket Algorithm）是对感知机的经典改进，专门用于处理线性不可分（含噪声）的数据集（B 对）：它在迭代过程中设定最大步数，在“口袋”里始终保留目前为止在训练集上误分类率最低的权重 w*，迭代结束后输出口袋中的最佳解。",
+      explanation: "口袋算法（Pocket Algorithm）是对感知机的经典改进，专门用于处理线性不可分（含噪声）的数据集（B 对）：它在迭代过程中设定最大步数，在“口袋”里始终保留目前为止在训练集上误分类率最低的权重 $w^*$，迭代结束后输出口袋中的最佳解。",
       originalMistake: false
     },
     {
@@ -830,15 +830,15 @@
       type: "single",
       knowledgeGroup: "感知机模型与线性可分",
       topic: "感知机与线性可分",
-      stem: "如果一个正实例点 yᵢ = +1 被误分类，那么 w·xᵢ + b 的值满足什么条件？",
+      stem: "如果一个正实例点 $y_i = +1$ 被误分类，那么 $w \\cdot x_i + b$ 的值满足什么条件？",
       options: [
-        { key: "A", text: "w·xᵢ + b > 0" },
-        { key: "B", text: "w·xᵢ + b = 0" },
-        { key: "C", text: "w·xᵢ + b < -1" },
-        { key: "D", text: "w·xᵢ + b ≤ 0" }
+        { key: "A", text: "$w \\cdot x_i + b > 0$" },
+        { key: "B", text: "$w \\cdot x_i + b = 0$" },
+        { key: "C", text: "$w \\cdot x_i + b < -1$" },
+        { key: "D", text: "$w \\cdot x_i + b \\le 0$" }
       ],
       answer: ["D"],
-      explanation: "由误分类通用条件 yᵢ(w·xᵢ + b) ≤ 0，代入正实例标签 yᵢ = +1，立即得到 w·xᵢ + b ≤ 0（D 对）。",
+      explanation: "由误分类通用条件 $y_i(w \\cdot x_i + b) \\le 0$，代入正实例标签 $y_i = +1$，立即得到 $w \\cdot x_i + b \\le 0$（D 对）。",
       originalMistake: false
     },
     {
@@ -852,15 +852,15 @@
       type: "single",
       knowledgeGroup: "感知机对偶形式与 Gram 矩阵",
       topic: "感知机学习算法",
-      stem: "在对偶算法中，如果一个样本点 xⱼ 在整个训练过程中从未被误分类过，那么对应的 αⱼ 是多少？",
+      stem: "在对偶算法中，如果一个样本点 $x_j$ 在整个训练过程中从未被误分类过，那么对应的 $\\alpha_j$ 是多少？",
       options: [
-        { key: "A", text: "-1" },
-        { key: "B", text: "0" },
-        { key: "C", text: "1" },
-        { key: "D", text: "η" }
+        { key: "A", text: "$-1$" },
+        { key: "B", text: "$0$" },
+        { key: "C", text: "$1$" },
+        { key: "D", text: "$\\eta$" }
       ],
       answer: ["B"],
-      explanation: "因为 αⱼ = nⱼη，且初值 αⱼ = 0。如果样本 xⱼ 从未被误分类，则 nⱼ = 0，因此 αⱼ = 0（B 对），说明该样本对最终分离超平面没有任何贡献。",
+      explanation: "因为 $\\alpha_j = n_j\\eta$，且初值 $\\alpha_j = 0$。如果样本 $x_j$ 从未被误分类，则 $n_j = 0$，因此 $\\alpha_j = 0$（B 对），说明该样本对最终分离超平面没有任何贡献。",
       originalMistake: false
     },
     {
@@ -874,15 +874,15 @@
       type: "single",
       knowledgeGroup: "感知机模型与线性可分",
       topic: "感知机收敛性 / 感知机与线性可分",
-      stem: "如果感知机模型 w = (1, 2)ᵀ, b = 3。那么它对应的分离超平面方程是什么？",
+      stem: "如果感知机模型 $w = (1, 2)^{\\mathrm{T}},\\, b = 3$。那么它对应的分离超平面方程是什么？",
       options: [
-        { key: "A", text: "3x⁽¹⁾ + 2x⁽²⁾ + 1 = 0" },
-        { key: "B", text: "sign(x⁽¹⁾ + 2x⁽²⁾ + 3)" },
-        { key: "C", text: "x⁽¹⁾ + 2x⁽²⁾ + 3 = 0" },
-        { key: "D", text: "y(x⁽¹⁾ + 2x⁽²⁾ + 3) ≤ 0" }
+        { key: "A", text: "$3x^{(1)} + 2x^{(2)} + 1 = 0$" },
+        { key: "B", text: "$\\operatorname{sign}(x^{(1)} + 2x^{(2)} + 3)$" },
+        { key: "C", text: "$x^{(1)} + 2x^{(2)} + 3 = 0$" },
+        { key: "D", text: "$y(x^{(1)} + 2x^{(2)} + 3) \\le 0$" }
       ],
       answer: ["C"],
-      explanation: "分离超平面方程定义为 w·x + b = 0。将 w = (1, 2)ᵀ、x = (x⁽¹⁾, x⁽²⁾)ᵀ 和 b = 3 代入，得 1·x⁽¹⁾ + 2·x⁽²⁾ + 3 = 0，即 x⁽¹⁾ + 2x⁽²⁾ + 3 = 0（C 对）。注意 B 是感知机分类决策函数而非超平面方程。",
+      explanation: "分离超平面方程定义为 $w \\cdot x + b = 0$。将 $w = (1, 2)^{\\mathrm{T}}$、$x = (x^{(1)}, x^{(2)})^{\\mathrm{T}}$ 和 $b = 3$ 代入，得 $1 \\cdot x^{(1)} + 2 \\cdot x^{(2)} + 3 = 0$，即 $x^{(1)} + 2x^{(2)} + 3 = 0$（C 对）。注意 B 是感知机分类决策函数而非超平面方程。",
       originalMistake: false
     },
 
@@ -920,7 +920,7 @@
       type: "single",
       knowledgeGroup: "Sigmoid 函数与几率概念",
       topic: "逻辑回归模型与 sigmoid 函数",
-      stem: "逻辑回归模型中使用的核心函数是什么，它将线性回归的输出映射到 (0, 1) 区间？",
+      stem: "逻辑回归模型中使用的核心函数是什么，它将线性回归的输出映射到 $(0, 1)$ 区间？",
       options: [
         { key: "A", text: "Sigmoid 函数" },
         { key: "B", text: "阶跃函数" },
@@ -928,7 +928,7 @@
         { key: "D", text: "双曲正切函数" }
       ],
       answer: ["A"],
-      explanation: "Sigmoid 函数（又称 Logistic 函数）定义为 σ(z) = 1 / (1 + e⁻ᶻ)，光滑单调递增且处处可导，将 (-∞, +∞) 上的线性输出 z 严格映射到 (0, 1) 概率区间（A 对）。对比：阶跃函数不可导，ReLU 输出 [0, +∞)，tanh 输出 (-1, 1)。",
+      explanation: "Sigmoid 函数（又称 Logistic 函数）定义为 $\\sigma(z) = \\frac{1}{1 + e^{-z}}$，光滑单调递增且处处可导，将 $(-\\infty, +\\infty)$ 上的线性输出 $z$ 严格映射到 $(0, 1)$ 概率区间（A 对）。对比：阶跃函数不可导，ReLU 输出 $[0, +\\infty)$，$\\tanh$ 输出 $(-1, 1)$。",
       originalMistake: false
     },
     {
@@ -942,7 +942,7 @@
       type: "single",
       knowledgeGroup: "Sigmoid 函数与几率概念",
       topic: "逻辑回归模型与 sigmoid 函数",
-      stem: "在逻辑回归中，线性模型 z = w·x + b 的输出经过 Sigmoid 函数后，得到的值通常被解释为？",
+      stem: "在逻辑回归中，线性模型 $z = w \\cdot x + b$ 的输出经过 Sigmoid 函数后，得到的值通常被解释为？",
       options: [
         { key: "A", text: "样本属于正类的概率" },
         { key: "B", text: "样本属于负类的概率" },
@@ -950,7 +950,7 @@
         { key: "D", text: "样本到决策边界的距离" }
       ],
       answer: ["A"],
-      explanation: "逻辑回归建模的是条件后验概率：p = σ(w·x + b) = P(y = 1 | x)，即样本属于正类（y=1）的概率（A 对）；相应地，样本属于负类（y=0）的概率为 1 - p。",
+      explanation: "逻辑回归建模的是条件后验概率：$p = \\sigma(w \\cdot x + b) = P(y = 1 \\mid x)$，即样本属于正类（$y = 1$）的概率（A 对）；相应地，样本属于负类（$y = 0$）的概率为 $1 - p$。",
       originalMistake: false
     },
     {
@@ -964,15 +964,15 @@
       type: "single",
       knowledgeGroup: "Sigmoid 函数与几率概念",
       topic: "逻辑回归模型与 sigmoid 函数",
-      stem: "如果一个事件发生的概率是 p，那么该事件的“几率”（odds）是如何定义的？",
+      stem: "如果一个事件发生的概率是 $p$，那么该事件的“几率”（odds）是如何定义的？",
       options: [
-        { key: "A", text: "p(1 - p)" },
-        { key: "B", text: "(1 - p) / p" },
-        { key: "C", text: "p / (1 - p)" },
-        { key: "D", text: "log(p / (1 - p))" }
+        { key: "A", text: "$p(1 - p)$" },
+        { key: "B", text: "$\\frac{1 - p}{p}$" },
+        { key: "C", text: "$\\frac{p}{1 - p}$" },
+        { key: "D", text: "$\\log\\frac{p}{1 - p}$" }
       ],
       answer: ["C"],
-      explanation: "几率（Odds）定义为事件发生概率与不发生概率之比，即 p / (1 - p)（C 对）。对其取自然对数得到对数几率（Log-odds / Logit）：ln[p / (1 - p)] = w·x + b（D 是对数几率，不是几率，注意审题！）。",
+      explanation: "几率（Odds）定义为事件发生概率与不发生概率之比，即 $\\frac{p}{1 - p}$（C 对）。对其取自然对数得到对数几率（Log-odds / Logit）：$\\ln\\frac{p}{1 - p} = w \\cdot x + b$（D 是对数几率，不是几率，注意审题！）。",
       originalMistake: false
     },
     {
@@ -994,7 +994,7 @@
         { key: "D", text: "决策树算法" }
       ],
       answer: ["C"],
-      explanation: "逻辑回归采用极大似然估计法（MLE）估计参数 w 和 b（C 对）：最大化所有观测样本的联合概率 ∏ pᵢ^{yᵢ}(1 - pᵢ)^{1 - yᵢ}，取对数后即等价于最小化交叉熵损失（凸函数）。若强行用最小二乘法套 Sigmoid 会导致非凸损失函数，容易陷入局部极小值。",
+      explanation: "逻辑回归采用极大似然估计法（MLE）估计参数 $w$ 和 $b$（C 对）：最大化所有观测样本的联合概率 $\\prod p_i^{y_i}(1 - p_i)^{1 - y_i}$，取对数后即等价于最小化交叉熵损失（凸函数）。若强行用最小二乘法套 Sigmoid 会导致非凸损失函数，容易陷入局部极小值。",
       originalMistake: false
     },
     {
@@ -1016,7 +1016,7 @@
         { key: "D", text: "绝对误差" }
       ],
       answer: ["C"],
-      explanation: "逻辑回归使用的损失函数称为交叉熵损失（Cross-Entropy Loss）（又称对数损失 Log Loss），单个样本形式为 L(y, p) = -[y log p + (1 - y) log(1 - p)]（C 对），它是关于参数 (w, b) 的凸函数，保证梯度下降可求得全局最优解。",
+      explanation: "逻辑回归使用的损失函数称为交叉熵损失（Cross-Entropy Loss）（又称对数损失 Log Loss），单个样本形式为 $L(y, p) = -\\left[y\\log p + (1 - y)\\log(1 - p)\\right]$（C 对），它是关于参数 $(w, b)$ 的凸函数，保证梯度下降可求得全局最优解。",
       originalMistake: false
     },
     {
@@ -1038,7 +1038,7 @@
         { key: "D", text: "2" }
       ],
       answer: ["B"],
-      explanation: "二分类逻辑回归的样本服从伯努利分布，通常将正类记为 1，负类记为 0（B 对），这样似然函数和交叉熵损失就可以简洁地写成 p^y(1 - p)^(1 - y) 和 -[y log p + (1 - y) log(1 - p)]。",
+      explanation: "二分类逻辑回归的样本服从伯努利分布，通常将正类记为 1，负类记为 0（B 对），这样似然函数和交叉熵损失就可以简洁地写成 $p^y(1 - p)^{1 - y}$ 和 $-\\left[y\\log p + (1 - y)\\log(1 - p)\\right]$。",
       originalMistake: false
     },
     {
@@ -1082,7 +1082,7 @@
         { key: "D", text: "1" }
       ],
       answer: ["C"],
-      explanation: "代入 z = 0 得 σ(0) = 1 / (1 + e⁰) = 1 / (1 + 1) = 0.5（C 对）。【顺便记牢导数！】Sigmoid 导数满足 σ'(z) = σ(z)(1 - σ(z))，因此在 z = 0 处的导数最大值是 0.5 × 0.5 = 0.25（常作干扰项 B）。",
+      explanation: "代入 $z = 0$ 得 $\\sigma(0) = \\frac{1}{1 + e^0} = \\frac{1}{1 + 1} = 0.5$（C 对）。【顺便记牢导数！】Sigmoid 导数满足 $\\sigma'(z) = \\sigma(z)(1 - \\sigma(z))$，因此在 $z = 0$ 处的导数最大值是 $0.5 \\times 0.5 = 0.25$（常作干扰项 B）。",
       originalMistake: false
     },
     {
@@ -1096,15 +1096,15 @@
       type: "single",
       knowledgeGroup: "多分类策略（OvR / OvO / Softmax）",
       topic: "多分类 Softmax 回归",
-      stem: "在 OvR（一对其余）多分类策略中，若有 K 个类别，需要训练的二分类模型个数是（ ）",
+      stem: "在 OvR（一对其余）多分类策略中，若有 $K$ 个类别，需要训练的二分类模型个数是（ ）",
       options: [
         { key: "A", text: "1 个" },
-        { key: "B", text: "K 个" },
-        { key: "C", text: "K(K - 1) 个" },
-        { key: "D", text: "K(K - 1) / 2 个" }
+        { key: "B", text: "$K$ 个" },
+        { key: "C", text: "$K(K - 1)$ 个" },
+        { key: "D", text: "$\\frac{K(K - 1)}{2}$ 个" }
       ],
       answer: ["B"],
-      explanation: "OvR（One-vs-Rest，一对其余）每次将 1 个类别当作正类、其余 K - 1 个类别合并当作负类，因此 K 个类别共需训练 K 个二分类器（B 对）。对比：OvO（一对一）需训练 C(K, 2) = K(K - 1) / 2 个分类器（选项 D）。",
+      explanation: "OvR（One-vs-Rest，一对其余）每次将 1 个类别当作正类、其余 $K - 1$ 个类别合并当作负类，因此 $K$ 个类别共需训练 $K$ 个二分类器（B 对）。对比：OvO（一对一）需训练 $C(K, 2) = \\frac{K(K - 1)}{2}$ 个分类器（选项 D）。",
       originalMistake: false
     },
     {
@@ -1126,7 +1126,7 @@
         { key: "D", text: "12" }
       ],
       answer: ["B"],
-      explanation: "OvO 对任意两个不同类别两两配对训练一个二分类器，总数为组合数 K(K - 1) / 2。代入 K = 4 得 4 × 3 / 2 = 6 个（B 对）。",
+      explanation: "OvO 对任意两个不同类别两两配对训练一个二分类器，总数为组合数 $\\frac{K(K - 1)}{2}$。代入 $K = 4$ 得 $\\frac{4 \\times 3}{2} = 6$ 个（B 对）。",
       originalMistake: false
     },
     {
@@ -1148,7 +1148,7 @@
         { key: "D", text: "不需要优化" }
       ],
       answer: ["B"],
-      explanation: "Softmax 回归（多项逻辑回归）是二分类逻辑回归向 K 分类的自然推广：它对每个类别计算线性得分 zₖ，再经 P(y=k|x) = e^{zₖ} / ∑_{j=1}^K e^{zⱼ} 归一化，直接同时输出所有 K 个互斥类别的合法概率分布（非负且和为 1）（B 对）。",
+      explanation: "Softmax 回归（多项逻辑回归）是二分类逻辑回归向 $K$ 分类的自然推广：它对每个类别计算线性得分 $z_k$，再经 $P(y = k \\mid x) = \\frac{e^{z_k}}{\\sum_{j=1}^{K} e^{z_j}}$ 归一化，直接同时输出所有 $K$ 个互斥类别的合法概率分布（非负且和为 1）（B 对）。",
       originalMistake: false
     },
     {
@@ -1162,15 +1162,15 @@
       type: "single",
       knowledgeGroup: "极大似然、交叉熵损失与求解优化",
       topic: "逻辑回归模型与 sigmoid 函数",
-      stem: "若模型输出 p = σ(z)，真实标签是 1，则它的交叉熵损失项是（ ）",
+      stem: "若模型输出 $p = \\sigma(z)$，真实标签是 1，则它的交叉熵损失项是（ ）",
       options: [
-        { key: "A", text: "-log p" },
-        { key: "B", text: "-log(1 - p)" },
-        { key: "C", text: "(p - 1)²" },
-        { key: "D", text: "|p - 1|" }
+        { key: "A", text: "$-\\log p$" },
+        { key: "B", text: "$-\\log(1 - p)$" },
+        { key: "C", text: "$(p - 1)^2$" },
+        { key: "D", text: "$|p - 1|$" }
       ],
       answer: ["A"],
-      explanation: "二元交叉熵公式为 L(y, p) = -[y·log p + (1 - y)·log(1 - p)]。当真实标签 y = 1 时，后一项系数 1 - y = 0 消去，仅剩 -log p（A 对）；当 y = 0 时，损失为 -log(1 - p)（B）。",
+      explanation: "二元交叉熵公式为 $L(y, p) = -\\left[y \\cdot \\log p + (1 - y) \\cdot \\log(1 - p)\\right]$。当真实标签 $y = 1$ 时，后一项系数 $1 - y = 0$ 消去，仅剩 $-\\log p$（A 对）；当 $y = 0$ 时，损失为 $-\\log(1 - p)$（B）。",
       originalMistake: false
     },
     {
@@ -1214,7 +1214,7 @@
         { key: "D", text: "scikit-learn 强制要求" }
       ],
       answer: ["A"],
-      explanation: "在 OvO 中，每一个二分类器仅在某两个类别（如类 A vs 类 B）的样本上训练，只能判断这两个类谁更可能，无法覆盖所有 K 个类别（A 对）。因此测试样本需经过全部 K(K - 1) / 2 个分类器并统计得票，将获胜票数最多的类别作为最终预测。",
+      explanation: "在 OvO 中，每一个二分类器仅在某两个类别（如类 $A$ vs 类 $B$）的样本上训练，只能判断这两个类谁更可能，无法覆盖所有 $K$ 个类别（A 对）。因此测试样本需经过全部 $\\frac{K(K - 1)}{2}$ 个分类器并统计得票，将获胜票数最多的类别作为最终预测。",
       originalMistake: false
     },
     {
@@ -1236,7 +1236,7 @@
         { key: "D", text: "只能做二分类" }
       ],
       answer: ["B"],
-      explanation: "逻辑回归的交叉熵优化目标没有闭式解析解，必须借助数值优化算法迭代求解。sklearn 提供 lbfgs、liblinear、newton-cg、sag、saga 等多种 solver，本质上是用不同的数值优化算法求解同一个逻辑回归目标函数（B 对），以适配不同数据规模和正则化类型（L1/L2/ElasticNet）。",
+      explanation: "逻辑回归的交叉熵优化目标没有闭式解析解，必须借助数值优化算法迭代求解。sklearn 提供 lbfgs、liblinear、newton-cg、sag、saga 等多种 solver，本质上是用不同的数值优化算法求解同一个逻辑回归目标函数（B 对），以适配不同数据规模和正则化类型（$L_1$/$L_2$/ElasticNet）。",
       originalMistake: false
     },
     {
@@ -1258,7 +1258,7 @@
         { key: "D", text: "与概率无关" }
       ],
       answer: ["B"],
-      explanation: "对真实类别而言，交叉熵损失为 -log(p_true)。当预测概率 p_true → 0⁺ 时，-log(p_true) → +∞，损失会变得极大（B 对），从而对“自信地预测错误”施加严厉惩罚并产生强梯度推动参数修正；反之 p_true → 1 时损失趋近于 0。",
+      explanation: "对真实类别而言，交叉熵损失为 $-\\log(p_{\\mathrm{true}})$。当预测概率 $p_{\\mathrm{true}} \\to 0^+$ 时，$-\\log(p_{\\mathrm{true}}) \\to +\\infty$，损失会变得极大（B 对），从而对“自信地预测错误”施加严厉惩罚并产生强梯度推动参数修正；反之 $p_{\\mathrm{true}} \\to 1$ 时损失趋近于 0。",
       originalMistake: false
     },
     {
@@ -1280,7 +1280,7 @@
         { key: "D", text: "无法训练" }
       ],
       answer: ["B"],
-      explanation: "单标签多分类器（如 Softmax）假设各类别互斥（概率之和为 1），最终只取 argmax 输出唯一一个类别标签（B 对），无法表达“一张图片同时有猫和狗”这类多标签任务（多标签任务应对每个标签独立使用 Sigmoid + 二元交叉熵）。",
+      explanation: "单标签多分类器（如 Softmax）假设各类别互斥（概率之和为 1），最终只取 $\\argmax$ 输出唯一一个类别标签（B 对），无法表达“一张图片同时有猫和狗”这类多标签任务（多标签任务应对每个标签独立使用 Sigmoid + 二元交叉熵）。",
       originalMistake: false
     },
     {
@@ -1302,7 +1302,7 @@
         { key: "D", text: "可以直接做回归" }
       ],
       answer: ["B"],
-      explanation: "对得分取指数 e^{zₖ} 只能保证每个值大于 0，但它们的总和不再等于 1（且数值可能大于 1），不满足概率公理，因此不能当成合法的概率分布（B 对）。除以 ∑e^{zⱼ} 完成归一化后才成为真正的概率分布。",
+      explanation: "对得分取指数 $e^{z_k}$ 只能保证每个值大于 0，但它们的总和不再等于 1（且数值可能大于 1），不满足概率公理，因此不能当成合法的概率分布（B 对）。除以 $\\sum e^{z_j}$ 完成归一化后才成为真正的概率分布。",
       originalMistake: false
     },
     {
@@ -1324,7 +1324,7 @@
         { key: "D", text: "一定更准确" }
       ],
       answer: ["A"],
-      explanation: "OvO 虽然需要训练更多的分类器（K(K - 1) / 2 个 vs OvR 的 K 个），但每个分类器只需要用到其中 2 个类别的局部样本，不仅单模型训练更快（对于像 SVM 这样对样本数非线性敏感的模型总体甚至可能更快），还缓解了 OvR 中“1 类 vs 其余 K - 1 类”严重的类别不平衡问题（A 对）。",
+      explanation: "OvO 虽然需要训练更多的分类器（$\\frac{K(K - 1)}{2}$ 个 vs OvR 的 $K$ 个），但每个分类器只需要用到其中 2 个类别的局部样本，不仅单模型训练更快（对于像 SVM 这样对样本数非线性敏感的模型总体甚至可能更快），还缓解了 OvR 中“1 类 vs 其余 $K - 1$ 类”严重的类别不平衡问题（A 对）。",
       originalMistake: false
     }
   ];

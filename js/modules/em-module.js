@@ -49,6 +49,8 @@
 
   function normalizeText(text) {
     return String(text || "")
+      .replace(/\$/g, "")
+      .replace(/\\(?:mathrm|text|operatorname|mathbf|left|right)\{?([^}]*)\}?/g, "$1")
       .trim()
       .toLowerCase()
       .replace(/[\s，,；;。．·*（）()「」""''""'`]/g, "");

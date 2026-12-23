@@ -100,6 +100,9 @@
       return group.replace(/[A-D]/g, (ch) => origToDisp[ch] || ch);
     };
 
+    // 0. Protect LaTeX math spans ($$...$$ and $...$) from option-letter remapping
+    s = s.replace(/\$\$[\s\S]+?\$\$|\$[^$\n]+?\$/g, (m) => stash(m));
+
     // 1. Explicit selection verbs: 故选 C, 严选 D, 选 ABCD, 只选 AB, 排除 A、B
     s = s.replace(
       /(故选|严选|应选|只选|全选|单选|多选|选|排除)(\s*)([A-D]{2,4}(?![A-Za-z0-9_])|[A-D](?:[、,，/和与][A-D])*(?![A-Za-z0-9_]))/g,

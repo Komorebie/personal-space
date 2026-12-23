@@ -43,6 +43,8 @@
 
   function normalizeFillText(text) {
     return String(text || "")
+      .replace(/\$/g, "")
+      .replace(/\\(?:mathrm|text|operatorname|mathbf|left|right)\{?([^}]*)\}?/g, "$1")
       .trim()
       .toLowerCase()
       .replace(/[\s，,；;。．·*（）()「」""''""'`]/g, "");
@@ -194,7 +196,7 @@
         <p class="ml-summary-text">${UI.formatRichText(current.summary)}</p>
         ${
           current.flowDiagram
-            ? `<pre class="essay-flow-pre">${UI.escapeHtml(current.flowDiagram)}</pre>`
+            ? `<pre class="essay-flow-pre">${UI.formatRichText(current.flowDiagram)}</pre>`
             : ""
         }
       </section>
@@ -245,7 +247,7 @@
                   <div class="ml-example-head">
                     <div class="ml-example-title-wrap">
                       <span class="badge ${isCode ? "badge-multiple" : "badge-amber"}">${UI.escapeHtml(ex.type)}</span>
-                      <h4 class="ml-example-title">${UI.escapeHtml(ex.title)}</h4>
+                      <h4 class="ml-example-title">${UI.formatRichText(ex.title)}</h4>
                     </div>
                     <button class="btn ${open ? "btn-secondary" : "btn-soft"} btn-sm" data-toggle-ex="${exKey}">
                       ${open ? "收起解答" : "展开解答"}
@@ -255,7 +257,7 @@
                   ${
                     open
                       ? `<div class="ml-example-solution">
-                           <pre class="${isCode ? "ml-code-pre" : "ml-solution-pre"}">${UI.escapeHtml(ex.solution)}</pre>
+                           <pre class="${isCode ? "ml-code-pre" : "ml-solution-pre"}">${isCode ? UI.escapeHtml(ex.solution) : UI.formatRichText(ex.solution)}</pre>
                          </div>`
                       : ""
                   }
@@ -649,7 +651,7 @@
               return `
                 <article class="ml-big-q ml-calc-item">
                   <div class="ml-calc-head">
-                    <h4 class="ml-big-q-title">${qIdx + 1}. ${UI.escapeHtml(calc.title)}（${calc.score} 分）</h4>
+                    <h4 class="ml-big-q-title">${qIdx + 1}. ${UI.formatRichText(calc.title)}（${calc.score} 分）</h4>
                     <span class="badge ${qScore >= calc.score * 0.8 ? "badge-dl" : "badge-neutral"} tabular-nums">
                       自评 ${qScore} / ${calc.score} 分
                     </span>
@@ -679,7 +681,7 @@
                     calcRevealed
                       ? `<div class="ml-big-ans-panel">
                            <div class="explanation-heading">完整推导与标准答案</div>
-                           <pre class="ml-solution-pre">${UI.escapeHtml(calc.fullSolution)}</pre>
+                           <pre class="ml-solution-pre">${UI.formatRichText(calc.fullSolution)}</pre>
 
                            <div class="ml-rubric-block">
                              <div class="essay-rubric-head">

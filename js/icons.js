@@ -33,21 +33,52 @@
       .replace(/'/g, "&#39;");
   }
 
+  function extractTexMath(rawStr) {
+    let s = String(rawStr == null ? "" : rawStr);
+    const mathTokens = [];
+    const stashMath = (html) => {
+      const idx = mathTokens.length;
+      mathTokens.push(html);
+      return `\u0002T${idx}\u0002`;
+    };
+
+    // Display math blocks: $$ ... $$ (strip one optional surrounding newline to avoid double blank lines in <pre>)
+    s = s.replace(/[ \t]*\n?[ \t]*\$\$([\s\S]+?)\$\$[ \t]*\n?/g, (_, tex) =>
+      stashMath(`<span class="m-block-wrap"><span class="m-display">${renderMathBlock(tex.trim(), { display: true })}</span></span>`)
+    );
+
+    // Inline math spans: $ ... $
+    s = s.replace(/\$([^$\n]+?)\$/g, (_, tex) => {
+      const rendered = renderMathBlock(tex.trim(), { display: false });
+      const hasTall = /m-(?:frac|sqrt|bigop-col|bigop-sym|int-wrap|delim-wrap|matrix-grid|subsup)/.test(rendered);
+      return stashMath(`<span class="m-inline${hasTall ? " has-tall" : ""}">${rendered}</span>`);
+    });
+
+    const restore = (html) => {
+      if (mathTokens.length === 0) return html;
+      return html.replace(/\u0002T(\d+)\u0002/g, (_, idx) => mathTokens[Number(idx)]);
+    };
+
+    return { text: s, restore };
+  }
+
   function formatRichText(str) {
-    let safe = escapeHtml(str);
+    const extracted = extractTexMath(str);
+    let safe = escapeHtml(extracted.text);
     // Lightly highlight inline sklearn/Keras code identifiers safely
     safe = safe.replace(
       /\b((?:sklearn|linear_model|scipy|keras)\.[A-Za-z0-9_.]+|(?:weights|init|loss|penalty|monitor|padding)=&#39;[A-Za-z0-9_+-]+&#39;|return_sequences=(?:True|False)|restore_best_weights=True|(?:KNeighborsClassifier|GaussianNB|MultinomialNB|BernoulliNB|CategoricalNB|LinearRegression|SGDRegressor|StackingClassifier|StackingRegressor|MLPClassifier|ImageDataGenerator|EarlyStopping|TensorBoard|MaxPooling2D|Conv2D|Conv1D|Dot|Add|Concatenate|Multiply)\b(?:\(\))?|(?:predict_proba|predict|fit|evaluate|flow_from_directory)\([^)]*\)|binary_crossentropy|categorical_crossentropy|sparse_categorical_crossentropy|leaf_size|max_iter|n_init|class_weight|log_dir|loss_weights)\b/g,
       '<code class="inline-code">$1</code>'
     );
-    return safe;
+    return extracted.restore(safe);
   }
 
   function formatMathText(str, options) {
     const opts = options || {};
     const preservePre = !!opts.preservePre;
     const plainVars = !!opts.plainVars;
-    let s = escapeHtml(str);
+    const extracted = extractTexMath(str);
+    let s = escapeHtml(extracted.text);
 
     const tokens = [];
     const stash = (html) => {
@@ -205,7 +236,7 @@
     if (!preservePre && !plainVars) {
       // Two-letter matrix/variable products like Py, Ax, Cy, Bx, Ay, Px, dx, dt (excluding normal words)
       s = s.replace(
-        /(?<![A-Za-z0-9_\u0000])(Py|Ax|Cy|Bx|Px|Ay|dx|dt|dy)(?![A-Za-z0-9_])/g,
+        /(?<![A-Za-z0-9_\u0000\u0002])(Py|Ax|Cy|Bx|Px|Ay|dx|dt|dy)(?![A-Za-z0-9_])/g,
         (m, pair) => {
           if (pair === "dx" || pair === "dt" || pair === "dy") {
             return stash(
@@ -220,7 +251,7 @@
 
       // Single-letter math variables (skip option references like 选 A/B/C/D, 2025A, A卷, B站)
       s = s.replace(
-        /(?<![A-Za-z_\u0000&])([a-zA-Z])(?![A-Za-z0-9_;])/g,
+        /(?<![A-Za-z_\u0000\u0002&])([a-zA-Z])(?![A-Za-z0-9_;])/g,
         (m, ch, offset, fullStr) => {
           const prev = fullStr.slice(Math.max(0, offset - 4), offset);
           const next = fullStr.slice(offset + 1, offset + 4);
@@ -251,11 +282,13 @@
       guard++;
     }
 
-    return s;
+    return extracted.restore(s);
   }
 
-  /* ==================== Display Math Typesetter (Handwritten / Textbook Style) ==================== */
-  function renderMathBlock(tex) {
+  /* ==================== Display & Inline Math Typesetter (Handwritten / Textbook Style) ==================== */
+  function renderMathBlock(tex, options) {
+    const opts = options || {};
+    const isDisplay = opts.display !== false;
     const src = String(tex || "");
     const len = src.length;
     let pos = 0;
@@ -267,38 +300,129 @@
       delta: "δ",
       varepsilon: "ε",
       epsilon: "ε",
+      zeta: "ζ",
       eta: "η",
       theta: "θ",
+      vartheta: "ϑ",
+      iota: "ι",
+      kappa: "κ",
       lambda: "λ",
       mu: "μ",
+      nu: "ν",
       xi: "ξ",
       pi: "π",
       rho: "ρ",
       sigma: "σ",
+      tau: "τ",
+      upsilon: "υ",
+      phi: "φ",
+      varphi: "φ",
       chi: "χ",
+      psi: "ψ",
+      omega: "ω",
+      Gamma: "Γ",
+      Delta: "Δ",
+      Theta: "Θ",
+      Lambda: "Λ",
+      Xi: "Ξ",
+      Pi: "Π",
       Sigma: "Σ",
+      Upsilon: "Υ",
       Phi: "Φ",
+      Psi: "Ψ",
       Omega: "Ω"
+    };
+
+    const BLACKBOARD = {
+      R: "ℝ",
+      N: "ℕ",
+      Z: "ℤ",
+      Q: "ℚ",
+      C: "ℂ",
+      E: "𝔼",
+      P: "ℙ"
+    };
+
+    const ATOM_SYMBOLS = {
+      infty: '<span class="m-rm">∞</span>',
+      partial: '<span class="m-rm">∂</span>',
+      nabla: '<span class="m-rm">∇</span>',
+      forall: '<span class="m-rm">∀</span>',
+      exists: '<span class="m-rm">∃</span>',
+      neg: '<span class="m-rm">¬</span>',
+      emptyset: '<span class="m-rm">∅</span>',
+      varnothing: '<span class="m-rm">∅</span>',
+      ell: '<var class="m-var">ℓ</var>',
+      top: '<span class="m-rm">⊤</span>'
     };
 
     const SYMBOLS = {
       times: '<span class="m-op-bin">×</span>',
       cdot: '<span class="m-op-bin">·</span>',
       pm: '<span class="m-op-bin">±</span>',
+      mp: '<span class="m-op-bin">∓</span>',
+      div: '<span class="m-op-bin">÷</span>',
+      circ: '<span class="m-op-bin">∘</span>',
+      odot: '<span class="m-op-bin">⊙</span>',
+      otimes: '<span class="m-op-bin">⊗</span>',
+      oplus: '<span class="m-op-bin">⊕</span>',
+      cap: '<span class="m-op-bin">∩</span>',
+      cup: '<span class="m-op-bin">∪</span>',
+      wedge: '<span class="m-op-bin">∧</span>',
+      vee: '<span class="m-op-bin">∨</span>',
+      setminus: '<span class="m-op-bin">∖</span>',
+      ast: '<span class="m-op-bin">∗</span>',
+      star: '<span class="m-op-bin">⋆</span>',
       le: '<span class="m-op-rel">≤</span>',
+      leq: '<span class="m-op-rel">≤</span>',
       ge: '<span class="m-op-rel">≥</span>',
+      geq: '<span class="m-op-rel">≥</span>',
       ne: '<span class="m-op-rel">≠</span>',
+      neq: '<span class="m-op-rel">≠</span>',
       approx: '<span class="m-op-rel">≈</span>',
       sim: '<span class="m-op-rel">∼</span>',
+      simeq: '<span class="m-op-rel">≃</span>',
+      equiv: '<span class="m-op-rel">≡</span>',
+      cong: '<span class="m-op-rel">≅</span>',
+      propto: '<span class="m-op-rel">∝</span>',
+      ll: '<span class="m-op-rel">≪</span>',
+      gg: '<span class="m-op-rel">≫</span>',
       iff: '<span class="m-op-rel">⇔</span>',
+      Longleftrightarrow: '<span class="m-op-rel">⇔</span>',
+      Leftrightarrow: '<span class="m-op-rel">⇔</span>',
       implies: '<span class="m-op-rel">⇒</span>',
+      Longrightarrow: '<span class="m-op-rel">⇒</span>',
+      Rightarrow: '<span class="m-op-rel">⇒</span>',
+      Leftarrow: '<span class="m-op-rel">⇐</span>',
       to: '<span class="m-op-rel">→</span>',
+      rightarrow: '<span class="m-op-rel">→</span>',
+      longrightarrow: '<span class="m-op-rel">⟶</span>',
+      leftarrow: '<span class="m-op-rel">←</span>',
+      leftrightarrow: '<span class="m-op-rel">↔</span>',
+      mapsto: '<span class="m-op-rel">↦</span>',
+      subset: '<span class="m-op-rel">⊂</span>',
+      supset: '<span class="m-op-rel">⊃</span>',
       subseteq: '<span class="m-op-rel">⊆</span>',
+      supseteq: '<span class="m-op-rel">⊇</span>',
       in: '<span class="m-op-rel">∈</span>',
-      infty: '<span class="m-rm">∞</span>',
-      partial: '<span class="m-rm">∂</span>',
+      notin: '<span class="m-op-rel">∉</span>',
+      ni: '<span class="m-op-rel">∋</span>',
+      perp: '<span class="m-op-rel">⊥</span>',
+      parallel: '<span class="m-op-rel">∥</span>',
+      mid: '<span class="m-op-rel">|</span>',
+      colon: '<span class="m-op-rel">:</span>',
+      lfloor: '<span class="m-open-p">⌊</span>',
+      rfloor: '<span class="m-rm">⌋</span>',
+      lceil: '<span class="m-open-p">⌈</span>',
+      rceil: '<span class="m-rm">⌉</span>',
+      langle: '<span class="m-open-p">⟨</span>',
+      rangle: '<span class="m-rm">⟩</span>',
+      dots: '<span class="m-rm">…</span>',
       ldots: '<span class="m-rm">…</span>',
       cdots: '<span class="m-rm">⋯</span>',
+      vdots: '<span class="m-rm">⋮</span>',
+      ddots: '<span class="m-rm">⋱</span>',
+      checkmark: '<span class="m-rm">✓</span>',
       quad: '<span class="m-quad"></span>',
       qquad: '<span class="m-qquad"></span>'
     };
@@ -307,11 +431,51 @@
       sum: "∑",
       prod: "∏",
       max: "max",
-      min: "min"
+      min: "min",
+      lim: "lim",
+      sup: "sup",
+      inf: "inf",
+      argmax: "arg max",
+      argmin: "arg min"
     };
 
+    const FUNC_NAMES = new Set([
+      "log", "ln", "exp", "sin", "cos", "tan", "cot", "sec", "csc",
+      "arcsin", "arccos", "arctan", "sinh", "cosh", "tanh",
+      "det", "dim", "ker", "deg", "gcd", "mod", "bmod", "Pr", "arg"
+    ]);
+
+    function renderTallDelim(d) {
+      if (!d) return "";
+      if (d === "(") {
+        return '<svg class="m-delim-svg" viewBox="0 0 9 30" preserveAspectRatio="none" aria-hidden="true"><path d="M7.8 1 C2.2 7, 2.2 23, 7.8 29" fill="none" stroke="currentColor" stroke-width="1.45" vector-effect="non-scaling-stroke" stroke-linecap="round"/></svg>';
+      }
+      if (d === ")") {
+        return '<svg class="m-delim-svg" viewBox="0 0 9 30" preserveAspectRatio="none" aria-hidden="true"><path d="M1.2 1 C6.8 7, 6.8 23, 1.2 29" fill="none" stroke="currentColor" stroke-width="1.45" vector-effect="non-scaling-stroke" stroke-linecap="round"/></svg>';
+      }
+      if (d === "[") {
+        return '<svg class="m-delim-svg" viewBox="0 0 8 30" preserveAspectRatio="none" aria-hidden="true"><path d="M7 1 L2 1 L2 29 L7 29" fill="none" stroke="currentColor" stroke-width="1.45" vector-effect="non-scaling-stroke"/></svg>';
+      }
+      if (d === "]") {
+        return '<svg class="m-delim-svg" viewBox="0 0 8 30" preserveAspectRatio="none" aria-hidden="true"><path d="M1 1 L6 1 L6 29 L1 29" fill="none" stroke="currentColor" stroke-width="1.45" vector-effect="non-scaling-stroke"/></svg>';
+      }
+      if (d === "{") {
+        return '<svg class="m-delim-svg m-delim-brace" viewBox="0 0 12 40" preserveAspectRatio="none" aria-hidden="true"><path d="M10.5 1 C6.2 1, 6.2 4, 6.2 11 L6.2 16 C6.2 19, 4.5 20, 1.5 20 C4.5 20, 6.2 21, 6.2 24 L6.2 29 C6.2 36, 6.2 39, 10.5 39" fill="none" stroke="currentColor" stroke-width="1.45" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      }
+      if (d === "}") {
+        return '<svg class="m-delim-svg m-delim-brace" viewBox="0 0 12 40" preserveAspectRatio="none" aria-hidden="true"><path d="M1.5 1 C5.8 1, 5.8 4, 5.8 11 L5.8 16 C5.8 19, 7.5 20, 10.5 20 C7.5 20, 5.8 21, 5.8 24 L5.8 29 C5.8 36, 5.8 39, 1.5 39" fill="none" stroke="currentColor" stroke-width="1.45" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      }
+      if (d === "|") {
+        return '<span class="m-delim-bar"></span>';
+      }
+      if (d === "‖") {
+        return '<span class="m-delim-dbar"></span>';
+      }
+      return `<span class="m-delim">${escapeHtml(d)}</span>`;
+    }
+
     function skipSpaces() {
-      while (pos < len && (src[pos] === " " || src[pos] === "\t" || src[pos] === "\n")) {
+      while (pos < len && (src[pos] === " " || src[pos] === "\t" || src[pos] === "\n" || src[pos] === "\r")) {
         pos++;
       }
     }
@@ -350,6 +514,141 @@
       return src[pos++];
     }
 
+    function readBracketRaw() {
+      skipSpaces();
+      if (pos >= len || src[pos] !== "[") return null;
+      pos++;
+      let depth = 1;
+      let out = "";
+      while (pos < len && depth > 0) {
+        const ch = src[pos++];
+        if (ch === "[") {
+          depth++;
+          out += ch;
+        } else if (ch === "]") {
+          depth--;
+          if (depth > 0) out += ch;
+        } else {
+          out += ch;
+        }
+      }
+      return out;
+    }
+
+    function readEnvBody(envName) {
+      const startMarker = `\\begin{${envName}}`;
+      const endMarker = `\\end{${envName}}`;
+      let depth = 1;
+      let out = "";
+      while (pos < len && depth > 0) {
+        if (src.startsWith(startMarker, pos)) {
+          depth++;
+          out += startMarker;
+          pos += startMarker.length;
+        } else if (src.startsWith(endMarker, pos)) {
+          depth--;
+          pos += endMarker.length;
+          if (depth > 0) out += endMarker;
+        } else {
+          out += src[pos++];
+        }
+      }
+      return out;
+    }
+
+    function splitTopLevel(str, delim) {
+      const parts = [];
+      let cur = "";
+      let braceDepth = 0;
+      let envDepth = 0;
+      let i = 0;
+      while (i < str.length) {
+        if (str.startsWith("\\begin{", i)) {
+          envDepth++;
+          cur += "\\begin{";
+          i += 7;
+          continue;
+        }
+        if (str.startsWith("\\end{", i)) {
+          envDepth = Math.max(0, envDepth - 1);
+          cur += "\\end{";
+          i += 5;
+          continue;
+        }
+        if (braceDepth === 0 && envDepth === 0 && str.startsWith(delim, i)) {
+          parts.push(cur);
+          cur = "";
+          i += delim.length;
+          continue;
+        }
+        const ch = str[i];
+        if (ch === "\\") {
+          cur += str.slice(i, i + 2);
+          i += 2;
+          continue;
+        }
+        if (ch === "{") braceDepth++;
+        else if (ch === "}") braceDepth = Math.max(0, braceDepth - 1);
+        cur += ch;
+        i++;
+      }
+      parts.push(cur);
+      return parts;
+    }
+
+    function renderMatrixEnv(envName, bodyRaw, colSpec) {
+      const rowsRaw = splitTopLevel(bodyRaw.trim(), "\\\\").filter((r, idx, arr) => {
+        if (idx === arr.length - 1 && r.trim() === "") return false;
+        return true;
+      });
+
+      const isCases = envName === "cases";
+      const alignments = [];
+      const leftBars = {};
+      if (colSpec) {
+        let colIdx = 0;
+        for (let i = 0; i < colSpec.length; i++) {
+          const c = colSpec[i];
+          if (c === "|") {
+            leftBars[colIdx] = true;
+          } else if (c === "l" || c === "c" || c === "r") {
+            alignments.push(c);
+            colIdx++;
+          }
+        }
+      }
+
+      const rowsHtml = rowsRaw
+        .map((rowStr) => {
+          const cells = splitTopLevel(rowStr, "&");
+          const cellsHtml = cells
+            .map((cell, cIdx) => {
+              const align = isCases ? "l" : alignments[cIdx] || "c";
+              const alignCls = align === "l" ? "is-left" : align === "r" ? "is-right" : "is-center";
+              const barCls = leftBars[cIdx] ? "has-vbar" : "";
+              return `<span class="m-mat-cell ${alignCls} ${barCls}">${renderMathBlock(cell.trim(), { display: false })}</span>`;
+            })
+            .join("");
+          return `<span class="m-mat-row">${cellsHtml}</span>`;
+        })
+        .join("");
+
+      const gridHtml = `<span class="m-matrix-grid ${isCases ? "is-cases" : ""}">${rowsHtml}</span>`;
+      if (envName === "bmatrix") {
+        return `<span class="m-delim-wrap m-mat-wrap">${renderTallDelim("[")}<span class="m-delim-inner">${gridHtml}</span>${renderTallDelim("]")}</span>`;
+      }
+      if (envName === "pmatrix") {
+        return `<span class="m-delim-wrap m-mat-wrap">${renderTallDelim("(")}<span class="m-delim-inner">${gridHtml}</span>${renderTallDelim(")")}</span>`;
+      }
+      if (envName === "vmatrix") {
+        return `<span class="m-delim-wrap m-mat-wrap">${renderTallDelim("|")}<span class="m-delim-inner">${gridHtml}</span>${renderTallDelim("|")}</span>`;
+      }
+      if (envName === "cases") {
+        return `<span class="m-delim-wrap m-mat-wrap m-cases-wrap">${renderTallDelim("{")}<span class="m-delim-inner">${gridHtml}</span></span>`;
+      }
+      return gridHtml;
+    }
+
     function readDelimToken() {
       skipSpaces();
       if (pos >= len) return "";
@@ -364,6 +663,30 @@
       if (src.startsWith("\\}", pos)) {
         pos += 2;
         return "}";
+      }
+      if (src.startsWith("\\lfloor", pos)) {
+        pos += 7;
+        return "⌊";
+      }
+      if (src.startsWith("\\rfloor", pos)) {
+        pos += 7;
+        return "⌋";
+      }
+      if (src.startsWith("\\lceil", pos)) {
+        pos += 6;
+        return "⌈";
+      }
+      if (src.startsWith("\\rceil", pos)) {
+        pos += 6;
+        return "⌉";
+      }
+      if (src.startsWith("\\langle", pos)) {
+        pos += 7;
+        return "⟨";
+      }
+      if (src.startsWith("\\rangle", pos)) {
+        pos += 7;
+        return "⟩";
       }
       const ch = src[pos++];
       return ch === "." ? "" : ch;
@@ -383,15 +706,21 @@
         let isBigOp = false;
         let bigOpSym = "";
         let isInt = false;
+        let isTallBase = false;
 
         const ch = src[pos];
         if (ch === "\\") {
           pos++;
           if (pos >= len) break;
           const nextCh = src[pos];
-          if (nextCh === ",") {
+          if (nextCh === "," || nextCh === ":" || nextCh === ";") {
             pos++;
-            html += '<span class="m-thin"></span>';
+            html += nextCh === ";" ? '<span class="m-med"></span>' : '<span class="m-thin"></span>';
+            continue;
+          }
+          if (nextCh === " ") {
+            pos++;
+            html += '<span class="m-med"></span>';
             continue;
           }
           if (nextCh === "!") {
@@ -403,10 +732,13 @@
             atomHtml = '<span class="m-rm">‖</span>';
           } else if (nextCh === "{") {
             pos++;
-            atomHtml = '<span class="m-rm">{</span>';
+            atomHtml = '<span class="m-open-p">{</span>';
           } else if (nextCh === "}") {
             pos++;
             atomHtml = '<span class="m-rm">}</span>';
+          } else if (nextCh === "%" || nextCh === "&" || nextCh === "$") {
+            pos++;
+            atomHtml = `<span class="m-rm">${escapeHtml(nextCh)}</span>`;
           } else if (nextCh === "\\") {
             pos++;
             html += "<br/>";
@@ -415,32 +747,65 @@
             let cmd = "";
             while (pos < len && /[A-Za-z]/.test(src[pos])) cmd += src[pos++];
 
-            if (cmd === "frac") {
+            if (cmd === "frac" || cmd === "dfrac" || cmd === "tfrac") {
               const numRaw = readGroupRaw();
               const denRaw = readGroupRaw();
-              atomHtml = `<span class="m-frac"><span class="m-num">${renderMathBlock(numRaw)}</span><span class="m-den">${renderMathBlock(denRaw)}</span></span>`;
+              const fracCls = cmd === "tfrac" ? "m-frac is-compact" : "m-frac";
+              isTallBase = true;
+              atomHtml = `<span class="${fracCls}"><span class="m-num">${renderMathBlock(numRaw, { display: false })}</span><span class="m-den">${renderMathBlock(denRaw, { display: false })}</span></span>`;
             } else if (cmd === "sqrt") {
+              const rootRaw = readBracketRaw();
               const bodyRaw = readGroupRaw();
-              atomHtml = `<span class="m-sqrt"><svg class="m-sqrt-svg" viewBox="0 0 14 24" preserveAspectRatio="none" aria-hidden="true"><path d="M1 14.5 L4.5 22.8 L13.6 0.8" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="m-sqrt-body">${renderMathBlock(bodyRaw)}</span></span>`;
-            } else if (cmd === "bar") {
+              const rootHtml = rootRaw !== null ? `<span class="m-sqrt-idx">${renderMathBlock(rootRaw, { display: false })}</span>` : "";
+              isTallBase = true;
+              atomHtml = `<span class="m-sqrt${rootRaw !== null ? " has-root" : ""}">${rootHtml}<svg class="m-sqrt-svg" viewBox="0 0 14 24" preserveAspectRatio="none" aria-hidden="true"><path d="M1 14.5 L4.5 22.8 L13.6 0.8" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="m-sqrt-body">${renderMathBlock(bodyRaw, { display: false })}</span></span>`;
+            } else if (cmd === "bar" || cmd === "overline") {
               const bodyRaw = readGroupRaw();
-              atomHtml = `<span class="m-overbar">${renderMathBlock(bodyRaw)}</span>`;
-            } else if (cmd === "hat") {
+              atomHtml = `<span class="m-overbar">${renderMathBlock(bodyRaw, { display: false })}</span>`;
+            } else if (cmd === "underline") {
               const bodyRaw = readGroupRaw();
-              atomHtml = `<span class="m-overhat"><svg class="m-hat-svg" viewBox="0 0 12 5" aria-hidden="true"><path d="M1 4.4 L6 1 L11 4.4" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="m-overhat-body">${renderMathBlock(bodyRaw)}</span></span>`;
-            } else if (cmd === "mathrm" || cmd === "text") {
+              atomHtml = `<span class="m-underbar">${renderMathBlock(bodyRaw, { display: false })}</span>`;
+            } else if (cmd === "hat" || cmd === "widehat") {
+              const bodyRaw = readGroupRaw();
+              atomHtml = `<span class="m-overhat"><svg class="m-hat-svg" viewBox="0 0 12 5" aria-hidden="true"><path d="M1 4.4 L6 1 L11 4.4" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="m-overhat-body">${renderMathBlock(bodyRaw, { display: false })}</span></span>`;
+            } else if (cmd === "tilde" || cmd === "widetilde") {
+              const bodyRaw = readGroupRaw();
+              atomHtml = `<span class="m-overhat"><svg class="m-hat-svg" viewBox="0 0 14 5" aria-hidden="true"><path d="M1 3.6 Q4 0.6, 7 2.8 T13 2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg><span class="m-overhat-body">${renderMathBlock(bodyRaw, { display: false })}</span></span>`;
+            } else if (cmd === "vec") {
+              const bodyRaw = readGroupRaw();
+              atomHtml = `<span class="m-overhat"><svg class="m-hat-svg" viewBox="0 0 14 5" aria-hidden="true"><path d="M1 2.8 L12.5 2.8 M9.5 1 L12.5 2.8 L9.5 4.4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="m-overhat-body">${renderMathBlock(bodyRaw, { display: false })}</span></span>`;
+            } else if (cmd === "mathrm" || cmd === "operatorname") {
               const bodyRaw = readGroupRaw();
               atomHtml = `<span class="m-rm">${escapeHtml(bodyRaw)}</span>`;
-            } else if (cmd === "mathscr") {
+            } else if (cmd === "text") {
+              const bodyRaw = readGroupRaw();
+              atomHtml = `<span class="m-text">${escapeHtml(bodyRaw)}</span>`;
+            } else if (cmd === "mathbf" || cmd === "textbf" || cmd === "boldsymbol") {
+              const bodyRaw = readGroupRaw();
+              atomHtml = `<span class="m-bf">${cmd === "boldsymbol" ? renderMathBlock(bodyRaw, { display: false }) : escapeHtml(bodyRaw)}</span>`;
+            } else if (cmd === "mathbb") {
+              const bodyRaw = readGroupRaw().trim();
+              const mapped = bodyRaw.split("").map((c) => BLACKBOARD[c] || c).join("");
+              atomHtml = `<span class="m-rm">${escapeHtml(mapped)}</span>`;
+            } else if (cmd === "mathscr" || cmd === "mathcal") {
               const bodyRaw = readGroupRaw();
               atomHtml = `<span class="m-scr">${escapeHtml(bodyRaw)}</span>`;
             } else if (cmd === "substack") {
               const bodyRaw = readGroupRaw();
-              const rows = bodyRaw.split("\\\\").map((r) => `<span>${renderMathBlock(r.trim())}</span>`).join("");
+              const rows = bodyRaw.split("\\\\").map((r) => `<span>${renderMathBlock(r.trim(), { display: false })}</span>`).join("");
               atomHtml = `<span class="m-substack">${rows}</span>`;
             } else if (cmd === "xrightarrow") {
               const lblRaw = readGroupRaw();
-              atomHtml = `<span class="m-xarrow"><span class="m-xarrow-lbl">${renderMathBlock(lblRaw)}</span><span class="m-xarrow-bar">━━▶</span></span>`;
+              atomHtml = `<span class="m-xarrow"><span class="m-xarrow-lbl">${renderMathBlock(lblRaw, { display: false })}</span><span class="m-xarrow-bar">━━▶</span></span>`;
+            } else if (cmd === "begin") {
+              const envName = readGroupRaw().trim();
+              let colSpec = "";
+              if (envName === "array") {
+                colSpec = readGroupRaw().trim();
+              }
+              const envBody = readEnvBody(envName);
+              isTallBase = true;
+              atomHtml = renderMatrixEnv(envName, envBody, colSpec);
             } else if (cmd === "left") {
               const openDelim = readDelimToken();
               const inner = parseSequence(true);
@@ -449,42 +814,28 @@
                 pos += 6;
                 closeDelim = readDelimToken();
               }
-              const renderTallDelim = (d) => {
-                if (!d) return "";
-                if (d === "(") {
-                  return '<svg class="m-delim-svg" viewBox="0 0 9 30" preserveAspectRatio="none" aria-hidden="true"><path d="M7.8 1 C2.2 7, 2.2 23, 7.8 29" fill="none" stroke="currentColor" stroke-width="1.45" vector-effect="non-scaling-stroke" stroke-linecap="round"/></svg>';
-                }
-                if (d === ")") {
-                  return '<svg class="m-delim-svg" viewBox="0 0 9 30" preserveAspectRatio="none" aria-hidden="true"><path d="M1.2 1 C6.8 7, 6.8 23, 1.2 29" fill="none" stroke="currentColor" stroke-width="1.45" vector-effect="non-scaling-stroke" stroke-linecap="round"/></svg>';
-                }
-                if (d === "[") {
-                  return '<svg class="m-delim-svg" viewBox="0 0 8 30" preserveAspectRatio="none" aria-hidden="true"><path d="M7 1 L2 1 L2 29 L7 29" fill="none" stroke="currentColor" stroke-width="1.45" vector-effect="non-scaling-stroke"/></svg>';
-                }
-                if (d === "]") {
-                  return '<svg class="m-delim-svg" viewBox="0 0 8 30" preserveAspectRatio="none" aria-hidden="true"><path d="M1 1 L6 1 L6 29 L1 29" fill="none" stroke="currentColor" stroke-width="1.45" vector-effect="non-scaling-stroke"/></svg>';
-                }
-                if (d === "|") {
-                  return '<span class="m-delim-bar"></span>';
-                }
-                if (d === "‖") {
-                  return '<span class="m-delim-dbar"></span>';
-                }
-                return `<span class="m-delim">${escapeHtml(d)}</span>`;
-              };
+              isTallBase = true;
               atomHtml = `<span class="m-delim-wrap">${renderTallDelim(openDelim)}<span class="m-delim-inner">${inner}</span>${renderTallDelim(closeDelim)}</span>`;
-            } else if (cmd === "int") {
+            } else if (cmd === "int" || cmd === "iint" || cmd === "oint") {
               isInt = true;
-              atomHtml = '<span class="m-int-sym">∫</span>';
+              const sym = cmd === "iint" ? "∬" : cmd === "oint" ? "∮" : "∫";
+              atomHtml = `<span class="m-int-sym">${sym}</span>`;
             } else if (BIG_OPS[cmd]) {
               isBigOp = true;
               bigOpSym = BIG_OPS[cmd];
+            } else if (FUNC_NAMES.has(cmd)) {
+              atomHtml = `<span class="m-func">${cmd}</span>`;
             } else if (GREEK[cmd]) {
               const isUpper = /^[A-Z]/.test(cmd);
               atomHtml = isUpper
                 ? `<span class="m-rm">${GREEK[cmd]}</span>`
                 : `<var class="m-var">${GREEK[cmd]}</var>`;
+            } else if (ATOM_SYMBOLS[cmd]) {
+              atomHtml = ATOM_SYMBOLS[cmd];
             } else if (SYMBOLS[cmd]) {
               html += SYMBOLS[cmd];
+              continue;
+            } else if (cmd === "displaystyle" || cmd === "textstyle" || cmd === "limits") {
               continue;
             } else {
               atomHtml = `<span class="m-rm">${escapeHtml(cmd)}</span>`;
@@ -495,7 +846,7 @@
           }
         } else if (ch === "{") {
           const grpRaw = readGroupRaw();
-          atomHtml = renderMathBlock(grpRaw);
+          atomHtml = renderMathBlock(grpRaw, { display: isDisplay });
         } else if (/[A-Za-z]/.test(ch)) {
           pos++;
           atomHtml = `<var class="m-var">${ch}</var>`;
@@ -514,47 +865,64 @@
         } else if (ch === "+" || ch === "-") {
           pos++;
           const sym = ch === "-" ? "−" : "+";
-          const isUnary = html === "" || /(?:m-op-rel|m-op-bin|m-delim|m-open-p|m-comma)">[^<]*<\/span>$/.test(html);
+          const isUnary =
+            html === "" ||
+            /(?:m-op-rel|m-op-bin|m-delim|m-open-p|m-comma|m-thin|m-med|m-quad|m-qquad)">[^<]*<\/span>$/.test(html);
           html += isUnary ? `<span class="m-rm">${sym}</span>` : `<span class="m-op-bin">${sym}</span>`;
           continue;
         } else if (ch === "=" || ch === "<" || ch === ">") {
           pos++;
           html += `<span class="m-op-rel">${escapeHtml(ch)}</span>`;
           continue;
-        } else if (ch === ",") {
+        } else if (ch === "," || ch === ";") {
           pos++;
-          html += '<span class="m-comma">,</span>';
+          html += `<span class="m-comma">${ch}</span>`;
           continue;
         } else if (ch === "(" || ch === "[") {
           pos++;
           atomHtml = `<span class="m-open-p">${ch}</span>`;
-        } else if (ch === ")" || ch === "]" || ch === "|" || ch === "!" || ch === "/") {
+        } else if (ch === ")" || ch === "]" || ch === "|" || ch === "!" || ch === "/" || ch === ":") {
           pos++;
-          atomHtml = `<span class="m-rm">${ch}</span>`;
+          atomHtml = ch === ":" ? '<span class="m-op-rel">:</span>' : `<span class="m-rm">${ch}</span>`;
         } else {
           pos++;
           atomHtml = `<span class="m-rm">${escapeHtml(ch)}</span>`;
         }
 
-        // Check trailing subscripts and superscripts in any order (_ then ^ or ^ then _)
+        // Check trailing primes, subscripts and superscripts in any order
+        let primes = "";
         let subHtml = null;
         let supHtml = null;
         while (pos < len) {
           skipSpaces();
-          if (pos < len && src[pos] === "_" && subHtml === null) {
+          if (pos < len && src[pos] === "'") {
+            while (pos < len && src[pos] === "'") {
+              primes += "′";
+              pos++;
+            }
+          } else if (pos < len && src[pos] === "_" && subHtml === null) {
             pos++;
-            subHtml = renderMathBlock(readGroupRaw());
+            subHtml = renderMathBlock(readGroupRaw(), { display: false });
           } else if (pos < len && src[pos] === "^" && supHtml === null) {
             pos++;
-            supHtml = renderMathBlock(readGroupRaw());
+            supHtml = renderMathBlock(readGroupRaw(), { display: false });
           } else {
             break;
           }
         }
 
+        if (primes) {
+          const primeSpan = `<span class="m-prime-txt">${primes}</span>`;
+          supHtml = supHtml !== null ? `${primeSpan}${supHtml}` : primeSpan;
+        }
+
         if (isBigOp) {
-          const isWord = /^[a-z]+$/.test(bigOpSym);
-          html += `<span class="m-bigop-col">${supHtml !== null ? `<span class="m-bigop-sup">${supHtml}</span>` : ""}<span class="m-bigop-sym ${isWord ? "is-word" : ""}">${bigOpSym}</span>${subHtml !== null ? `<span class="m-bigop-sub">${subHtml}</span>` : ""}</span>`;
+          const isWord = /^[a-z ]+$/.test(bigOpSym);
+          if (subHtml !== null || supHtml !== null) {
+            html += `<span class="m-bigop-col">${supHtml !== null ? `<span class="m-bigop-sup">${supHtml}</span>` : ""}<span class="m-bigop-sym ${isWord ? "is-word" : ""}">${bigOpSym}</span>${subHtml !== null ? `<span class="m-bigop-sub">${subHtml}</span>` : ""}</span>`;
+          } else {
+            html += `<span class="m-bigop-sym ${isWord ? "is-word" : ""} is-bare">${bigOpSym}</span>`;
+          }
         } else if (isInt) {
           if (subHtml !== null || supHtml !== null) {
             html += `<span class="m-int-wrap">${atomHtml}<span class="m-int-lim"><span class="m-int-sup">${supHtml || ""}</span><span class="m-int-sub">${subHtml || ""}</span></span></span>`;
@@ -562,11 +930,18 @@
             html += atomHtml;
           }
         } else if (subHtml !== null && supHtml !== null) {
-          html += `<span class="m-atom">${atomHtml}<span class="m-subsup"><span class="m-sup">${supHtml}</span><span class="m-sub">${subHtml}</span></span></span>`;
+          const atomCls = isTallBase ? "m-atom is-tall-base has-subsup" : "m-atom has-subsup";
+          html += `<span class="${atomCls}">${atomHtml}<span class="m-subsup"><span class="m-sup">${supHtml}</span><span class="m-sub">${subHtml}</span></span></span>`;
         } else if (subHtml !== null) {
-          html += `<span class="m-atom">${atomHtml}<sub class="m-sub-solo">${subHtml}</sub></span>`;
+          const atomCls = isTallBase ? "m-atom is-tall-base" : "m-atom";
+          html += `<span class="${atomCls}">${atomHtml}<sub class="m-sub-solo">${subHtml}</sub></span>`;
         } else if (supHtml !== null) {
-          html += `<span class="m-atom">${atomHtml}<sup class="m-sup-solo">${supHtml}</sup></span>`;
+          const atomCls = isTallBase ? "m-atom is-tall-base" : "m-atom";
+          if (primes && supHtml === `<span class="m-prime-txt">${primes}</span>`) {
+            html += `<span class="${atomCls}">${atomHtml}<sup class="m-prime">${primes}</sup></span>`;
+          } else {
+            html += `<span class="${atomCls}">${atomHtml}<sup class="m-sup-solo">${supHtml}</sup></span>`;
+          }
         } else {
           html += atomHtml;
         }
