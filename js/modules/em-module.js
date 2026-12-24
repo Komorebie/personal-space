@@ -185,7 +185,7 @@
                 <button class="em-paper-pill ${active ? "active" : ""}" data-em-paper="${p.id}">
                   <div class="em-paper-pill-top">
                     <span class="em-paper-pill-title">${UI.escapeHtml(p.shortTitle)}</span>
-                    <span class="ml-ch-score tabular-nums ${psc.total >= 60 ? "pass" : ""}">
+                    <span class="ml-ch-score tabular-nums ${psc.total >= psc.maxTotal * 0.6 ? "pass" : ""}">
                       ${started ? `${psc.total}分` : "未测"}
                     </span>
                   </div>
@@ -208,7 +208,12 @@
     if (paper.choices.length > 0) anchors.push(`<button class="chip-btn" data-em-jump="em-sec-choice">一、选择题 (${sc.maxChoice}分)</button>`);
     if (paper.fillIns.length > 0) anchors.push(`<button class="chip-btn" data-em-jump="em-sec-fill">二、填空题 (${sc.maxFill}分)</button>`);
     if (paper.calcQuestions.length > 0) {
-      const prefix = paper.choices.length > 0 ? "三、" : "";
+      const prefix =
+        paper.choices.length > 0 && paper.fillIns.length > 0
+          ? "三、"
+          : paper.choices.length > 0 || paper.fillIns.length > 0
+          ? "二、"
+          : "";
       anchors.push(`<button class="chip-btn" data-em-jump="em-sec-calc">${prefix}计算题 (${sc.maxCalc}分)</button>`);
     }
 
@@ -394,7 +399,12 @@
         : "";
 
     /* Section 3: Calculations (with direct video links!) */
-    const calcTitlePrefix = paper.choices.length > 0 ? "三、" : "";
+    const calcTitlePrefix =
+      paper.choices.length > 0 && paper.fillIns.length > 0
+        ? "三、"
+        : paper.choices.length > 0 || paper.fillIns.length > 0
+        ? "二、"
+        : "";
     const calcHtml = `
       <section class="card ml-exam-section" id="em-sec-calc">
         <div class="ml-sec-head">
